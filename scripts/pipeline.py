@@ -102,15 +102,15 @@ def write_json(path, value, *, indent=None):
 
 
 def package_site(snapshot):
-    tree_path = BUILD_DIR / "decision-tree.json"
-    metrics_path = BUILD_DIR / "build-metrics.json"
+    tree_path = BUILD_DIR / "decision-tree-v2.json"
+    metrics_path = BUILD_DIR / "build-metrics-v2.json"
     with (DATA_DIR / "card-data.json").open("r", encoding="utf-8") as file:
         cards = json.load(file)
     normal_cards = [compact_card(card) for card in cards if normal_deck_card_exclusion(card) is None]
 
-    shutil.copy2(tree_path, ROOT / "decision-tree.json")
-    shutil.copy2(metrics_path, ROOT / "build-metrics.json")
-    write_json(ROOT / "card-data.json", normal_cards)
+    shutil.copy2(tree_path, ROOT / "decision-tree-v2.json")
+    shutil.copy2(metrics_path, ROOT / "build-metrics-v2.json")
+    write_json(ROOT / "card-data-v2.json", normal_cards)
     (ROOT / ".nojekyll").touch()
 
     with metrics_path.open("r", encoding="utf-8") as file:
@@ -126,35 +126,37 @@ def package_site(snapshot):
         },
         "tree_metrics": metrics,
     }
-    write_json(ROOT / "build-info.json", build_info, indent=2)
+    write_json(ROOT / "build-info-v2.json", build_info, indent=2)
 
     verify_site()
     print(f"Packaged GitHub Pages site at repository root: {ROOT}")
 
 
-def verify_site():
+def verify_site(version="v2"):
+    suffix = "-v2" if version == "v2" else ""
     required = [
-        "index.html", "decision-tree.json", "card-data.json",
-        "build-metrics.json", "build-info.json", ".nojekyll",
+        "index.html", "assets/slinker-animation-logo.png",
+        f"decision-tree{suffix}.json", f"card-data{suffix}.json",
+        f"build-metrics{suffix}.json", f"build-info{suffix}.json", ".nojekyll",
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     if missing:
         raise RuntimeError(f"incomplete site bundle: {', '.join(missing)}")
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for asset in ("decision-tree.json", "card-data.json"):
+    for asset in (f"decision-tree{suffix}.json", f"card-data{suffix}.json"):
         if f"fetch('{asset}')" not in html and f'fetch("{asset}")' not in html:
             raise ValueError(f"index.html does not fetch its packaged {asset}")
     if "name-phase-notice" not in html or "currentNode.phase === 'name'" not in html:
         raise ValueError("index.html does not expose the generated name-tiebreaker phase")
 
-    with (ROOT / "decision-tree.json").open("r", encoding="utf-8") as file:
+    with (ROOT / f"decision-tree{suffix}.json").open("r", encoding="utf-8") as file:
         tree = json.load(file)
-    with (ROOT / "card-data.json").open("r", encoding="utf-8") as file:
+    with (ROOT / f"card-data{suffix}.json").open("r", encoding="utf-8") as file:
         cards = json.load(file)
-    with (ROOT / "build-metrics.json").open("r", encoding="utf-8") as file:
+    with (ROOT / f"build-metrics{suffix}.json").open("r", encoding="utf-8") as file:
         metrics = json.load(file)
-    with (ROOT / "build-info.json").open("r", encoding="utf-8") as file:
+    with (ROOT / f"build-info{suffix}.json").open("r", encoding="utf-8") as file:
         build_info = json.load(file)
 
     if not isinstance(cards, list) or not cards:
@@ -223,7 +225,7 @@ def verify_site():
         raise ValueError("name-tiebreaker node count does not match build-metrics.json")
 
     print(
-        f"Verified browser bundle: {represented_records:,} records, "
+        f"Verified {version.upper()} browser bundle: {represented_records:,} records, "
         f"{len(represented_names):,} card names, {decision_nodes:,} decision nodes, "
         f"{name_question_nodes:,} name tiebreakers, 100% image lookup coverage."
     )
@@ -243,8 +245,9 @@ def build(snapshot=None):
         "--card-data", DATA_DIR / "card-data.json",
         "--oracle-tags", snapshot,
         "--semantic-config", CONFIG_DIR / "semantic-questions.json",
-        "--output", BUILD_DIR / "decision-tree.json",
-        "--metrics-output", BUILD_DIR / "build-metrics.json",
+        "--version", "v2",
+        "--output", BUILD_DIR / "decision-tree-v2.json",
+        "--metrics-output", BUILD_DIR / "build-metrics-v2.json",
     ])
     package_site(snapshot)
     return snapshot
@@ -287,6 +290,7 @@ def main():
                 build()
             run([sys.executable, "-m", "http.server", str(args.port), "--directory", ROOT])
         elif args.action == "verify":
+            verify_site("v1")
             verify_site()
     except (FileNotFoundError, json.JSONDecodeError, OSError, RuntimeError, subprocess.CalledProcessError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)

@@ -1,5 +1,26 @@
 # Twenty Questions: Magic The Gathering
 
+The start screen offers V1 and V2, defaulting to V2. V1 uses the frozen
+`decision-tree.json` and `card-data.json` bundle. Refreshing or rebuilding with
+the pipeline updates **V2 only**: `decision-tree-v2.json`, `card-data-v2.json`,
+`build-metrics-v2.json`, and `build-info-v2.json`. It leaves V1's browser assets
+and build reports untouched.
+
+V2 uses the front face for creature power/toughness and card-color questions.
+It adds question explanations, a final guess count, and backtracking from the final guess and result screens.
+Counts include the answered questions plus the final card guess; backtracking
+removes superseded answers from that total.
+
+Run UI behavior and generator regression checks with:
+
+```sh
+node --test tests/game.test.cjs
+python3 -B -m unittest discover -s tests -p 'test_*.py'
+```
+
+The workflow below downloads current inputs and generates the V2 bundle.
+`pipeline.py verify` checks both published bundles.
+
 A static yes/no game that guesses a Magic: The Gathering card. The decision tree is generated locally from Scryfall card data and a pinned Scryfall Tagger snapshot; the finished site has no database or application server.
 
 The game asks card-property and semantic questions first. If those questions leave multiple candidates, the UI announces a **Name tiebreaker** phase and finishes with deterministic questions about the printed card name.
@@ -105,7 +126,7 @@ The build performs all of the following:
 4. Generates the card-property decision tree.
 5. Adds deterministic word/alphabetical tiebreakers to semantic dead ends.
 6. Simulates every included card through the finished tree and rejects incorrect routes.
-7. Writes the compact browser assets to the repository root for GitHub Pages.
+7. Writes the compact V2 browser assets to the repository root for GitHub Pages, preserving V1.
 8. Verifies every result name and image lookup used by the browser.
 
 To verify the already-built root site without rebuilding:
@@ -160,15 +181,17 @@ Downloaded inputs:
 
 Generated output:
 
-- `build/decision-tree.json` — complete two-phase decision tree;
-- `build/build-metrics.json` — semantic coverage, depth, fallback, and tag-use metrics;
+- `build/decision-tree-v2.json` — complete V2 two-phase decision tree;
+- `build/build-metrics-v2.json` — V2 semantic coverage, depth, fallback, and tag-use metrics;
 - `build/tag-opportunities.json` — optional unused-tag ranking produced by `scripts/analyze_tag_opportunities.py`;
-- `decision-tree.json` — root decision tree fetched by the browser;
-- `card-data.json` — compact root card lookup fetched by the browser;
-- `build-metrics.json` — root build metrics used by the browser bundle;
-- `build-info.json` — input hashes and build provenance.
+- `decision-tree-v2.json` — V2 root decision tree fetched by the browser;
+- `card-data-v2.json` — V2 compact root card lookup fetched by the browser;
+- `build-metrics-v2.json` — V2 root build metrics;
+- `build-info-v2.json` — V2 input hashes and build provenance.
 
-The 150+ MB source card dump remains in `data/card-data.json` and is not committed. The root `card-data.json` is a compact lookup containing only the names, type information, and image URLs needed by the UI.
+The corresponding root files without `-v2` are the frozen V1 bundle.
+
+The 150+ MB source card dump remains in `data/card-data.json` and is not committed. The root `card-data-v2.json` is a compact lookup containing only the names, type information, and image URLs needed by the UI.
 
 ## Publishing to GitHub Pages
 
@@ -213,4 +236,4 @@ python3 scripts/pipeline.py serve --port 9000
 
 ### Confirm which data produced the site
 
-Inspect `build-info.json`. It records the Tagger snapshot filename, build time, and SHA-256 hashes for the card dump, tag snapshot, semantic configuration, and generator.
+Inspect `build-info-v2.json` for V2 or `build-info.json` for V1. These record the Tagger snapshot filename, build time, and SHA-256 hashes for the card dump, tag snapshot, semantic configuration, and generator.

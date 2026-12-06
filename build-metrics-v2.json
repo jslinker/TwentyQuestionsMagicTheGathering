@@ -1,0 +1,366 @@
+{
+  "represented_records": 34919,
+  "decision_nodes": 34907,
+  "leaf_count": 34908,
+  "single_card_leaves": 34908,
+  "ambiguous_records": 0,
+  "largest_leaf": 1,
+  "minimum_depth": 10,
+  "maximum_depth": 45,
+  "average_depth": 16.045,
+  "median_depth": 15,
+  "p90_depth": 18,
+  "leaf_sizes": {
+    "1": 34908
+  },
+  "version": "v2",
+  "card_data": "card-data.json",
+  "included_records": 34919,
+  "excluded_records": 4493,
+  "available_questions": 1699,
+  "questions_used": 830,
+  "semantic_provenance": {
+    "snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
+    "snapshot_metadata": {
+      "source": "https://api.scryfall.com/private/tags/oracle",
+      "fetched_at": "2026-12-06T14:03:43.228479Z",
+      "response_sha256": "8a8c59cc755011a2c3bc42b247b8a88ca6c2356c4441f82e913bffe4f37dc235",
+      "tag_count": 5466,
+      "unique_label_count": 5465,
+      "duplicate_label_row_count": 1,
+      "duplicated_labels": [
+        "phoenix-with-sets-mechanic"
+      ],
+      "assignment_count": 589354,
+      "unique_oracle_id_count": 36575
+    },
+    "config": "semantic-questions.json",
+    "config_version": 5,
+    "semantic_question_count": 57
+  },
+  "semantic_questions": [
+    {
+      "question": "Can it remove a permanent from the battlefield?",
+      "matching_included_records": 6634,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove a single permanent?",
+      "matching_included_records": 5548,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove a creature?",
+      "matching_included_records": 5668,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it cause you to draw one or more cards?",
+      "matching_included_records": 4497,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it draw a card as it resolves or enters?",
+      "matching_included_records": 687,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it deal noncombat damage?",
+      "matching_included_records": 3151,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it let you reuse a card from a graveyard?",
+      "matching_included_records": 2328,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it increase the mana available to you on this or a later turn?",
+      "matching_included_records": 2431,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it put additional lands onto the battlefield?",
+      "matching_included_records": 656,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it cause you to gain life?",
+      "matching_included_records": 2741,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it let you sacrifice another permanent you control?",
+      "matching_included_records": 1530,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it sacrifice itself as a cost or effect?",
+      "matching_included_records": 1420,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it search a library for a card?",
+      "matching_included_records": 1215,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove multiple permanents at once?",
+      "matching_included_records": 974,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it make an opponent discard a card?",
+      "matching_included_records": 602,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it let you discard your own cards?",
+      "matching_included_records": 1385,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it counter a spell or ability?",
+      "matching_included_records": 565,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it mill cards from a library?",
+      "matching_included_records": 1356,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove or shut down cards in a graveyard?",
+      "matching_included_records": 444,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it exile a permanent and then return it to the battlefield?",
+      "matching_included_records": 210,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it repeatedly create tokens?",
+      "matching_included_records": 1974,
+      "used_in_tree": true
+    },
+    {
+      "question": "Is it a noncreature artifact that produces additional mana?",
+      "matching_included_records": 400,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it return a permanent from the battlefield to its owner\u2019s hand?",
+      "matching_included_records": 959,
+      "used_in_tree": true
+    },
+    {
+      "question": "Is it a land that can produce mana of any color?",
+      "matching_included_records": 117,
+      "used_in_tree": true
+    },
+    {
+      "question": "Is it a land that can sacrifice itself to search for another land?",
+      "matching_included_records": 56,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it target more than one object or player?",
+      "matching_included_records": 1561,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it prevent damage?",
+      "matching_included_records": 603,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it untap a permanent?",
+      "matching_included_records": 781,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it increase the power of multiple creatures?",
+      "matching_included_records": 1304,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it destroy a permanent?",
+      "matching_included_records": 1787,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it change who controls a permanent?",
+      "matching_included_records": 853,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it care about counters on a card, permanent, or player?",
+      "matching_included_records": 1523,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it care about a creature type?",
+      "matching_included_records": 2930,
+      "used_in_tree": true
+    },
+    {
+      "question": "Is it an instant or sorcery that targets exactly one object or player?",
+      "matching_included_records": 4724,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it change a permanent\u2019s card type or subtype?",
+      "matching_included_records": 1354,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it protect a permanent you control?",
+      "matching_included_records": 1246,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it involve paying life?",
+      "matching_included_records": 828,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it tap a permanent?",
+      "matching_included_records": 740,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove a planeswalker?",
+      "matching_included_records": 2022,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it put +1/+1 counters on one or more permanents?",
+      "matching_included_records": 1728,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does its rules text care about a creature\u2019s power?",
+      "matching_included_records": 1601,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it deal noncombat damage to a player?",
+      "matching_included_records": 1904,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it convert one type or color of mana into another?",
+      "matching_included_records": 230,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does its rules text refer to mana value?",
+      "matching_included_records": 1038,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it grant trample?",
+      "matching_included_records": 526,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it grant flying?",
+      "matching_included_records": 482,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it grant first strike?",
+      "matching_included_records": 284,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it grant haste?",
+      "matching_included_records": 700,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it have an ability that triggers when a creature dies?",
+      "matching_included_records": 1649,
+      "used_in_tree": true
+    },
+    {
+      "question": "Does it have an ability that triggers when a creature attacks?",
+      "matching_included_records": 2272,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove an enchantment?",
+      "matching_included_records": 1072,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it remove an artifact?",
+      "matching_included_records": 1231,
+      "used_in_tree": true
+    },
+    {
+      "question": "Is it a land that enters tapped?",
+      "matching_included_records": 519,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it copy a spell, ability, or permanent?",
+      "matching_included_records": 1098,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it reduce the cost of a spell?",
+      "matching_included_records": 371,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it let you look at an opponent\u2019s hand?",
+      "matching_included_records": 243,
+      "used_in_tree": true
+    },
+    {
+      "question": "Can it exile a permanent from the battlefield?",
+      "matching_included_records": 609,
+      "used_in_tree": true
+    }
+  ],
+  "semantic_phase": {
+    "represented_records": 34919,
+    "decision_nodes": 32304,
+    "leaf_count": 32305,
+    "single_card_leaves": 30991,
+    "ambiguous_records": 3928,
+    "largest_leaf": 32,
+    "minimum_depth": 10,
+    "maximum_depth": 41,
+    "average_depth": 15.8367,
+    "median_depth": 15,
+    "p90_depth": 18,
+    "leaf_sizes": {
+      "1": 30991,
+      "2": 843,
+      "3": 215,
+      "4": 92,
+      "5": 57,
+      "6": 33,
+      "7": 12,
+      "8": 12,
+      "9": 18,
+      "10": 8,
+      "11": 5,
+      "12": 7,
+      "13": 5,
+      "14": 3,
+      "15": 2,
+      "16": 1,
+      "32": 1
+    }
+  },
+  "name_fallback": {
+    "semantic_fallback_leaves": 1314,
+    "records_entering_name_phase": 3928,
+    "distinct_names_entering_name_phase": 3917,
+    "name_question_nodes": 2603
+  }
+}

@@ -322,13 +322,15 @@
 
             const fetchDecisionTree = async () => {
                 showScreen(loadingScreen);
+                startButton.disabled = true;
                 loadingMessage.textContent = "Loading game data...";
 
                 try {
                     // Fetch decision tree
-                    const treeResponse = await fetch('decision-tree.json');
+                    const isV2 = gameVersion.value === 'v2';
+                    const treeResponse = await (isV2 ? fetch('decision-tree-v2.json') : fetch('decision-tree.json'));
                     if (!treeResponse.ok) {
-                        throw new Error("Error loading decision tree. Please ensure 'decision-tree.json' exists and is valid.");
+                        throw new Error(`Error loading the ${isV2 ? 'V2' : 'V1'} decision tree.`);
                     }
                     decisionTree = await treeResponse.json();
 
@@ -339,9 +341,9 @@
                     }
 
                     // Fetch all card data for image lookups
-                    const cardDataResponse = await fetch('card-data.json');
+                    const cardDataResponse = await (isV2 ? fetch('card-data-v2.json') : fetch('card-data.json'));
                     if (!cardDataResponse.ok) {
-                        throw new Error("Error loading card data for images. Please ensure 'card-data.json' exists and is valid.");
+                        throw new Error(`Error loading the ${isV2 ? 'V2' : 'V1'} card data.`);
                     }
                     const allCards = await cardDataResponse.json();
                     
@@ -371,11 +373,13 @@
                     };
 
                     // Populate cardMap for quick lookups.
+                    cardMap = {};
                     allCards.forEach(card => {
                         if (isNormalDeckCard(card)) {
                             cardMap[card.name] = card;
                         }
                     });
+                    startButton.disabled = false;
                     
                     console.log("Successfully loaded decision tree and card data.");
                     showScreen(startScreen);
@@ -554,6 +558,7 @@
             
             // --- Event Listeners ---
             startButton.addEventListener('click', startGame);
+            gameVersion.addEventListener('change', fetchDecisionTree);
             yesButton.addEventListener('click', () => handleAnswer(true));
             noButton.addEventListener('click', () => handleAnswer(false));
             correctButton.addEventListener('click', () => handleResult(true)); // This is for "Yes, you got it" when a single card is shown or "Yes, it was one of those" when a list is shown.

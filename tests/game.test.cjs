@@ -201,6 +201,18 @@ test('V1 keeps original wording and hides every V2 subtitle', async () => {
     assert.equal(game.text('question-text'), 'Does its front creature face have power 1?');
 });
 
+test('V1 and V2 load separate card data and decision trees', async () => {
+    const v1 = await loadGame(tree, 'v1');
+    assert.deepEqual(v1.requestedAssets, ['decision-tree.json', 'card-data.json']);
+    v1.click('start-button');
+    const v2 = await loadGame();
+    assert.deepEqual(v2.requestedAssets, ['decision-tree-v2.json', 'card-data-v2.json']);
+    v2.elements['game-version'].value = 'v1';
+    await v2.elements['game-version'].change();
+    assert.deepEqual(v2.requestedAssets.slice(-2), ['decision-tree.json', 'card-data.json']);
+    assert.equal(v2.elements['start-button'].disabled, false);
+});
+
 test('V2 explains card color separately from color identity', async () => {
     const game = await loadGame({ question: 'Is the card itself colorless?', yes: tree, no: tree });
     game.click('start-button');

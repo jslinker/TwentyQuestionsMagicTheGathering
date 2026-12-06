@@ -27,11 +27,14 @@ def type_parts(card):
     return left_words, subtype_words
 
 
-def card_colors(card):
+def card_colors(card, version="v1"):
     colors = card.get("colors")
     if colors is not None:
         return set(colors)
-    return {color for face in card.get("card_faces", []) for color in face.get("colors", [])}
+    faces = card.get("card_faces", [])
+    if version == "v2":
+        return set(faces[0].get("colors", [])) if faces else set()
+    return {color for face in faces for color in face.get("colors", [])}
 
 
 def mana_costs(card):
@@ -47,8 +50,11 @@ def oracle_text(card):
     return "\n".join(texts)
 
 
-def primary_creature_face(card):
+def primary_creature_face(card, version="v1"):
     """Return the card/front creature face used for printed P/T questions."""
+    if version == "v2" and card.get("card_faces"):
+        front = card["card_faces"][0]
+        return front if "Creature" in type_parts(front)[0] else None
     if "Creature" in type_parts(card)[0] and (card.get("power") is not None or card.get("toughness") is not None):
         return card
     for face in card.get("card_faces", []):
@@ -109,7 +115,7 @@ def normal_deck_card_exclusion(card):
     return None
 
 
-def make_questions(cards, semantic_questions=()):
+def make_questions(cards, semantic_questions=(), version="v1"):
     questions = []
 
     # Color identity and the card's actual colors are deliberately separate.
@@ -122,7 +128,7 @@ def make_questions(cards, semantic_questions=()):
         (lambda card: len(card.get("color_identity", [])) == 2, "Does its color identity contain exactly two colors?"),
         (lambda card: len(card.get("color_identity", [])) == 3, "Does its color identity contain exactly three colors?"),
         (lambda card: len(card.get("color_identity", [])) >= 4, "Does its color identity contain four or more colors?"),
-        (lambda card: len(card_colors(card)) == 0, "Is the card itself colorless?"),
+        (lambda card: len(card_colors(card, version)) == 0, "Is the card itself colorless?"),
     ])
 
     # Use current "mana value" terminology and only meaningful thresholds.
@@ -163,7 +169,7 @@ def make_questions(cards, semantic_questions=()):
 
     # Creature questions use the front creature face and support negative/decimal values.
     def creature_number(card, field):
-        face = primary_creature_face(card)
+        face = primary_creature_face(card, version)
         return numeric_value(face.get(field)) if face else None
 
     for field in ("power", "toughness"):
@@ -175,7 +181,7 @@ def make_questions(cards, semantic_questions=()):
                               f"Does its front creature face have {field} {threshold} or greater?"))
 
     def has_variable_pt(card):
-        face = primary_creature_face(card)
+        face = primary_creature_face(card, version)
         return bool(face) and any(face.get(field) is not None and numeric_value(face.get(field)) is None for field in ("power", "toughness"))
 
     def compare_pt(card, comparison):
@@ -530,6 +536,7 @@ def parse_args():
     parser.add_argument("--semantic-config", type=Path, default=DEFAULT_SEMANTIC_CONFIG_FILE)
     parser.add_argument("--output", type=Path, default=DEFAULT_TREE_FILE)
     parser.add_argument("--metrics-output", type=Path, default=DEFAULT_METRICS_FILE)
+    parser.add_argument("--version", choices=("v1", "v2"), default="v1")
     return parser.parse_args()
 
 
@@ -545,7 +552,7 @@ def main():
     for reason, count in exclusion_counts.most_common():
         print(f"  {reason}: {count:,}")
     semantic_questions, provenance = load_semantic_questions(args.oracle_tags, args.semantic_config)
-    questions = make_questions(cards, semantic_questions)
+    questions = make_questions(cards, semantic_questions, version=args.version)
     print(f"Building a tree for {len(cards):,} records with {len(questions):,} questions...")
     tree, chosen_ids, leaf_counts = build_tree(cards, questions)
     semantic_metrics = calculate_tree_metrics(tree)
@@ -562,6 +569,7 @@ def main():
             "used_in_tree": text in chosen_question_text,
         })
     metrics.update({
+        "version": args.version,
         "card_data": args.card_data.name,
         "included_records": len(cards),
         "excluded_records": len(all_cards) - len(cards),
