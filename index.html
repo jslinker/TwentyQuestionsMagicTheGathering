@@ -73,6 +73,35 @@
             width: 100%;
             padding: 32px 0;
         }
+        .version-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 14px;
+            color: #9ca3af;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .version-control select {
+            appearance: none;
+            width: 56px;
+            height: 26px;
+            padding: 3px 20px 3px 8px;
+            border: 1px solid #4b5563;
+            border-radius: 6px;
+            background-color: #1f2937;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='m2 4 3 3 3-3' fill='none' stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 6px center;
+            color: #d1d5db;
+            font: inherit;
+            cursor: pointer;
+        }
+        .version-control select:focus-visible {
+            outline: 2px solid #818cf8;
+            outline-offset: 2px;
+        }
     </style>
 </head>
 <body class="magic-card-bg flex flex-col min-h-screen p-4">
@@ -102,6 +131,13 @@
             <button id="start-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
                 Start Game
             </button>
+            <div class="version-control">
+                <label for="game-version">Game version</label>
+                <select id="game-version">
+                    <option value="v1">V1</option>
+                    <option value="v2" selected>V2</option>
+                </select>
+            </div>
         </div>
 
         <!-- Game Screen -->
@@ -134,6 +170,7 @@
 
         <!-- Guessing Screen -->
         <div id="guess-screen" class="hidden">
+            <p id="guess-count" class="hidden text-sm text-gray-300 mb-4" aria-live="polite"></p>
             <div class="mb-6">
                 <p class="text-2xl font-semibold mb-4" id="guess-prompt"></p> <!-- New ID for dynamic prompt -->
                 <p id="guess-text" class="text-4xl font-extrabold text-indigo-400 hidden"></p> <!-- Hidden if multiple -->
@@ -152,15 +189,22 @@
                     Incorrect
                 </button>
             </div>
+            <button id="guess-back-button" class="hidden mt-4 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full disabled:opacity-50 disabled:cursor-not-allowed">
+                Back
+            </button>
         </div>
 
         <!-- Result Screen -->
         <div id="result-screen" class="hidden">
             <div id="result-message" class="text-3xl font-bold mb-4"></div>
+            <p id="result-count" class="hidden text-sm text-gray-300 mb-4" aria-live="polite"></p>
             <p id="final-card-name-result" class="text-4xl font-extrabold text-indigo-400 hidden"></p>
             <img id="final-card-image-result" class="mt-4 mx-auto rounded-lg shadow-xl hidden" src="" alt="Final Guessed Card" onerror="this.onerror=null;this.src='https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';">
             <button id="play-again-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
                 Play Again
+            </button>
+            <button id="result-back-button" class="hidden mt-4 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full disabled:opacity-50 disabled:cursor-not-allowed">
+                Back
             </button>
         </div>
 
@@ -188,6 +232,11 @@
             const loadingScreen = document.getElementById('loading');
             const loadingMessage = document.getElementById('loading-message');
             const startButton = document.getElementById('start-button');
+            const gameVersion = document.getElementById('game-version');
+            const guessCount = document.getElementById('guess-count');
+            const resultCount = document.getElementById('result-count');
+            const guessBackButton = document.getElementById('guess-back-button');
+            const resultBackButton = document.getElementById('result-back-button');
             const questionText = document.getElementById('question-text');
             const namePhaseNotice = document.getElementById('name-phase-notice');
             const namePhaseMessage = document.getElementById('name-phase-message');
@@ -216,6 +265,7 @@
             let cardMap = {}; // Stores all card data for quick lookup by name
             let currentNode = null;  // Current node in the decision tree
             let history = [];        // Stack to track visited nodes for 'Back' functionality
+            let activeVersion = 'v2';
             
             // --- Utility Functions ---
             const showModal = (message) => {
@@ -238,6 +288,22 @@
             };
 
             // --- Game Logic Functions ---
+            const updateFinalGuessControls = () => {
+                const isV2 = activeVersion === 'v2';
+                const questions = history.length;
+                // Each answered question and the final card guess count once.
+                // Going back removes that answer from the current route's total.
+                const countText = `Total guesses: ${questions + 1} (${questions} ${questions === 1 ? 'question' : 'questions'} + final guess)`;
+                [guessCount, resultCount].forEach(element => {
+                    element.textContent = isV2 ? countText : '';
+                    element.classList.toggle('hidden', !isV2);
+                });
+                [guessBackButton, resultBackButton].forEach(button => {
+                    button.classList.toggle('hidden', !isV2);
+                    button.disabled = history.length === 0;
+                });
+            };
+
             const fetchDecisionTree = async () => {
                 showScreen(loadingScreen);
                 loadingMessage.textContent = "Loading game data...";
@@ -305,6 +371,7 @@
             };
 
             const startGame = () => {
+                activeVersion = gameVersion.value;
                 currentNode = decisionTree; // Start at the root of the tree
                 history = []; // Clear history for a new game
                 backButton.disabled = true; // Disable back button at start
@@ -358,6 +425,7 @@
             };
 
             const handleSpecificCardChosen = (chosenCardName) => {
+                updateFinalGuessControls();
                 showScreen(resultScreen); // Go to result screen
                 resultMessage.textContent = "I knew it! I guessed your card!";
                 finalCardNameResult.textContent = chosenCardName;
@@ -375,6 +443,7 @@
             };
 
             const makeGuess = () => {
+                updateFinalGuessControls();
                 // Clear previous state
                 possibleGuessesContainer.innerHTML = '';
                 guessText.classList.add('hidden'); // Hide single guess text by default
@@ -432,6 +501,7 @@
             };
 
             const handleResult = (isCorrect) => {
+                updateFinalGuessControls();
                 showScreen(resultScreen);
                 if (isCorrect) {
                     resultMessage.textContent = "I knew it! I guessed your card!";
@@ -450,6 +520,7 @@
             const goBack = () => {
                 if (history.length > 0) {
                     currentNode = history.pop();
+                    showScreen(gameScreen);
                     askQuestion(); // Re-render the previous question
                 }
                 backButton.disabled = history.length === 0; // Disable if no history left
@@ -467,6 +538,8 @@
             incorrectButton.addEventListener('click', () => handleResult(false)); // This is for "No, you didn't get it"
             playAgainButton.addEventListener('click', restartGame); // Use restartGame for play again
             backButton.addEventListener('click', goBack); // New back button listener
+            guessBackButton.addEventListener('click', goBack);
+            resultBackButton.addEventListener('click', goBack);
             restartButton.addEventListener('click', restartGame); // New restart button listener
 
             // Initial data fetch on page load
