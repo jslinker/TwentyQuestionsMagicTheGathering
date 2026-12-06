@@ -341,7 +341,7 @@
                     subtitle: "Basic lands are colorless. A card's color comes from colored symbols in its mana cost, a color indicator, or an ability that defines its color (such as devoid). Producing colored mana or having colored symbols in rules text doesn't make a card colored. For two-faced cards, use the front face.",
                 },
             };
-            const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green).';
+            const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green). ‘And’ requires every listed color; ‘or’ requires at least one. Other colors may also be present.';
             const manaAndActivationSubtitle = (question) => {
                 const checkWrittenAbilities = ' Check every face, including reminder text and abilities given to other cards.';
                 if (question.startsWith('Is its mana value ')) {

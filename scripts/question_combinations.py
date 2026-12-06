@@ -1,4 +1,4 @@
-"""Readable mana combinations and compact enumeration of mana-value groups."""
+"""Readable mana/color identity combinations and compact mana-value groups."""
 import itertools
 import re
 
@@ -72,6 +72,12 @@ def make_combination_questions(cards):
             if size > 1:
                 questions.append((lambda c, wanted=wanted: any(wanted & face for face in colors(c)),
                                   f"Does its mana cost include {joined(names, 'or')}?"))
+                questions.extend([
+                    (lambda c, wanted=wanted: wanted <= set(c.get("color_identity", [])),
+                     f"Does its color identity include {joined(names, 'and')}?"),
+                    (lambda c, wanted=wanted: bool(wanted & set(c.get("color_identity", []))),
+                     f"Does its color identity include {joined(names, 'or')}?"),
+                ])
     return questions
 
 
