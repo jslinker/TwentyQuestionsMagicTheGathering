@@ -6,6 +6,19 @@
     <meta name="description" content="A yes-or-no game that tries to guess your Magic: The Gathering card.">
     <meta name="theme-color" content="#0c0b0a">
     <title>MTG Card Guesser</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="MTG Card Guesser">
+    <meta property="og:description" content="Think of a Magic: The Gathering card. I'll try to guess it with yes-or-no questions.">
+    <meta property="og:image" content="https://jslinker.github.io/TwentyQuestionsMagicTheGathering/assets/mtg-card-guesser-social.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="MTG Card Guesser — a red-turbaned djinn floating over a desert beside the words Think of a card. I'll guess it.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="MTG Card Guesser">
+    <meta name="twitter:description" content="Think of a Magic: The Gathering card. I'll try to guess it with yes-or-no questions.">
+    <meta name="twitter:image" content="https://jslinker.github.io/TwentyQuestionsMagicTheGathering/assets/mtg-card-guesser-social.png">
+    <meta name="twitter:image:alt" content="MTG Card Guesser — a red-turbaned djinn floating over a desert beside the words Think of a card. I'll guess it.">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -73,6 +86,31 @@
             width: 100%;
             padding: 32px 0;
         }
+        .site-footer {
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background-color: rgba(12, 11, 10, 0.88);
+            color: #b6bbc4;
+            font-size: 11px;
+            line-height: 1.6;
+            text-align: center;
+        }
+        .site-footer p {
+            margin: 0;
+        }
+        .site-footer p + p {
+            margin-top: 4px;
+        }
+        .landing-art {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0 auto 24px;
+            border-radius: 12px;
+        }
         .version-control {
             display: flex;
             align-items: center;
@@ -120,8 +158,10 @@
 
         <!-- Header -->
         <div id="game-intro">
-            <h1 class="text-4xl font-bold mb-4 text-white">MTG Card Guesser</h1>
-            <p class="text-lg text-gray-300 mb-6">Think of a Magic: The Gathering card that belongs in a normal deck, and I'll try to guess it! Tokens and auxiliary game pieces such as Planes, Schemes, and Vanguard cards aren't included.</p>
+            <h1>
+                <img class="landing-art" src="assets/mtg-card-guesser-social.png" alt="MTG Card Guesser — a Magic: The Gathering card guessing game. Think of a card. I'll guess it. Illustrated with a djinn floating over the desert." width="1200" height="630" fetchpriority="high">
+            </h1>
+            <p class="text-sm leading-relaxed text-gray-300 mb-6">Think of a <em>Magic: The Gathering</em> card, and I'll try to guess it! Tokens, Planes, Schemes, Vanguard, etc. aren't included.</p>
         </div>
         <p id="pool-count" class="hidden text-sm text-gray-400 mb-4" aria-live="polite"></p>
         <div id="loading" class="hidden text-xl text-gray-400">
@@ -236,6 +276,11 @@
     </div>
 
     </main>
+
+    <footer class="site-footer">
+        <p>Drifting Djinn, original artwork by Carl Critchlow</p>
+        <p>Magic: The Gathering and associated card names, artwork, and symbols are &copy; Wizards of the Coast LLC. This is an unofficial fan project, not affiliated with or endorsed by Wizards of the Coast.</p>
+    </footer>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
