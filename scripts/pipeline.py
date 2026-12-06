@@ -135,7 +135,7 @@ def package_site(snapshot):
 def verify_site(version="v2"):
     suffix = "-v2" if version == "v2" else ""
     required = [
-        "index.html", "assets/slinker-animation-logo.png",
+        "index.html", "styles.css", "assets/slinker-animation-logo.png",
         f"decision-tree{suffix}.json", f"card-data{suffix}.json",
         f"build-metrics{suffix}.json", f"build-info{suffix}.json", ".nojekyll",
     ]
