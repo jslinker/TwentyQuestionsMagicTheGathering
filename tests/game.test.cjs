@@ -66,11 +66,14 @@ async function loadGame(data = tree, version = 'v2') {
 test('V2 defaults, counts the current route, and goes back from a final guess', async () => {
     const game = await loadGame();
     assert.equal(game.elements['game-version'].value, 'v2');
+    assert.ok(game.visible('game-intro'));
     game.click('start-button');
+    assert.ok(!game.visible('game-intro'));
     assert.equal(game.elements['back-button'].disabled, true);
     game.click('yes-button');
     game.click('yes-button');
     assert.ok(game.visible('guess-screen'));
+    assert.ok(!game.visible('game-intro'));
     assert.equal(game.text('guess-count'), 'Total guesses: 3 (2 questions + final guess)');
     assert.ok(game.visible('guess-back-button'));
     game.click('guess-back-button');
@@ -90,6 +93,7 @@ for (const outcome of ['correct-button', 'incorrect-button']) {
         game.click('no-button');
         game.click(outcome);
         assert.ok(game.visible('result-screen'));
+        assert.ok(!game.visible('game-intro'));
         assert.equal(game.text('result-count'), 'Total guesses: 3 (2 questions + final guess)');
         game.click('result-back-button');
         assert.ok(game.visible('game-screen'));

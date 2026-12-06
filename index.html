@@ -119,8 +119,10 @@
     <div id="game-container" class="card-container rounded-3xl shadow-2xl p-8 max-w-lg w-full text-center">
 
         <!-- Header -->
-        <h1 class="text-4xl font-bold mb-4 text-white">MTG Card Guesser</h1>
-        <p class="text-lg text-gray-300 mb-6">Think of a Magic: The Gathering card that belongs in a normal deck, and I'll try to guess it! Tokens and auxiliary game pieces such as Planes, Schemes, and Vanguard cards aren't included.</p>
+        <div id="game-intro">
+            <h1 class="text-4xl font-bold mb-4 text-white">MTG Card Guesser</h1>
+            <p class="text-lg text-gray-300 mb-6">Think of a Magic: The Gathering card that belongs in a normal deck, and I'll try to guess it! Tokens and auxiliary game pieces such as Planes, Schemes, and Vanguard cards aren't included.</p>
+        </div>
         <p id="pool-count" class="hidden text-sm text-gray-400 mb-4" aria-live="polite"></p>
         <div id="loading" class="hidden text-xl text-gray-400">
             <p>Loading decision tree data... this might take a moment.</p>
@@ -228,6 +230,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             // --- DOM Elements ---
             const startScreen = document.getElementById('start-screen');
+            const gameIntro = document.getElementById('game-intro');
             const gameScreen = document.getElementById('game-screen');
             const guessScreen = document.getElementById('guess-screen');
             const resultScreen = document.getElementById('result-screen');
@@ -313,6 +316,7 @@
                 resultScreen.classList.add('hidden');
                 loadingScreen.classList.add('hidden');
                 screen.classList.remove('hidden');
+                gameIntro.classList.toggle('hidden', [gameScreen, guessScreen, resultScreen].includes(screen));
                 const showPool = activeVersion === 'v2' && currentNode
                     && [gameScreen, guessScreen, resultScreen].includes(screen);
                 poolCount.classList.toggle('hidden', !showPool);
