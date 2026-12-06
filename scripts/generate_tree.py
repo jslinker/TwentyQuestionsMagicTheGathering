@@ -50,6 +50,169 @@ def oracle_text(card):
     return "\n".join(texts)
 
 
+def mana_and_activation_features(card):
+    """Extract literal Oracle-text cues, not a simulation of a game's mana output.
+
+    Counts include all faces, granted abilities, and parenthesized Oracle text.
+    Keyword-only abilities are not invented or expanded into extra colons.
+    """
+    text = oracle_text(card)
+    add_clauses = re.findall(r'\badd\s+([^\n.;"“”]+)', text, re.IGNORECASE)
+    amounts = set()
+    number_words = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+    variable_pattern = r"\b(?:for each|equal to|that much|that many|twice|X)\b"
+    for raw in add_clauses:
+        # A later effect (e.g. losing life) does not change a fixed add instruction.
+        clause = re.split(r",?\s+(?:then|and)\b", raw, maxsplit=1, flags=re.IGNORECASE)[0]
+        if re.search(variable_pattern, clause, re.IGNORECASE):
+            continue
+        clause = re.sub(r"^an additional\s+", "", clause, flags=re.IGNORECASE)
+        number = re.match(r"(\d+|" + "|".join(number_words) + r")\s+(?:mana\b|\{[WUBRGC]\})", clause, re.IGNORECASE)
+        if number:
+            word = number[1].lower()
+            amounts.add(int(word) if word.isdigit() else number_words[word])
+            continue
+        symbols = re.match(r"\{[WUBRGC]\}(?:\s*(?:,\s*(?:or\s*)?|or\s*)?\{[WUBRGC]\})*", clause, re.IGNORECASE)
+        if symbols:
+            for alternative in re.split(r",\s*(?:or\s*)?|\s+or\s+", symbols[0], flags=re.IGNORECASE):
+                amounts.add(len(re.findall(r"\{[WUBRGC]\}", alternative, re.IGNORECASE)))
+
+    costs = []
+    for match in re.finditer(":", text):
+        # Quotes delimit granted abilities; sentence/newline boundaries delimit costs.
+        prefix = re.split(r'[\n.!?:"“”(]', text[:match.start()])[-1]
+        costs.append(prefix.strip())
+    mana_tokens = re.compile(r"^(?:\d+|[WUBRGCSXYZ]|[WUBRG]/[WUBRG]|2/[WUBRG]|[WUBRG]/P)$")
+    fixed_costs = set()
+    for cost in costs:
+        tokens = [t for t in re.findall(r"\{([^}]+)\}", cost) if mana_tokens.fullmatch(t)]
+        if any(t in {"X", "Y", "Z"} or t.startswith("2/") or t.endswith("/P") for t in tokens):
+            continue
+        fixed_costs.add(sum(int(t) if t.isdigit() else 1 for t in tokens))
+    any_type = any(re.search(r"\bany type\b", c, re.IGNORECASE) for c in add_clauses)
+    produced = set(card.get("produced_mana", []))
+    # The local Scryfall snapshot omits C for Reflecting Pool and similar
+    # “any type” producers. Types include colorless (CR 106.1b); colors do not.
+    if any_type:
+        produced.add("C")
+    return {
+        "produced": produced,
+        "amounts": amounts,
+        "any_color": any(re.search(r"\bany (?:one )?color\b|\bany combination of colors\b", c, re.IGNORECASE) for c in add_clauses),
+        "any_type": any_type,
+        "commander": any("commander" in c.lower() and "color identity" in c.lower() for c in add_clauses),
+        "variable_output": any(re.search(r"\b(?:X|for each|equal to)\b", c, re.IGNORECASE) for c in add_clauses),
+        "colon_count": text.count(":"),
+        "fixed_costs": fixed_costs,
+        "mana_cost": any(any(mana_tokens.fullmatch(t) and t != "0" for t in re.findall(r"\{([^}]+)\}", c)) for c in costs),
+        "tap_cost": any("{T}" in c for c in costs),
+        "life_cost": any(re.search(r"\bpay\b[^:]*\blife\b", c, re.IGNORECASE) for c in costs),
+        "discard_cost": any(re.search(r"\bdiscard\b", c, re.IGNORECASE) for c in costs),
+        "sacrifice_cost": any(re.search(r"\bsacrifice\b", c, re.IGNORECASE) for c in costs),
+    }
+
+
+def make_mana_and_activation_questions():
+    cache = {}
+
+    def feature(card):
+        # Retain the object with the features so a reused Python id cannot alias it.
+        key = id(card)
+        if key not in cache:
+            cache[key] = (card, mana_and_activation_features(card))
+        return cache[key][1]
+
+    questions = [(lambda c: bool(feature(c)["produced"]), "Can it add mana?")]
+    for symbol, color in {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green", "C": "colorless"}.items():
+        questions.append((lambda c, symbol=symbol: symbol in feature(c)["produced"],
+                          f"Can it add {color} mana?"))
+    for key, question in (
+        ("any_color", "Does its mana text use “any color” wording?"),
+        ("any_type", "Does its mana text say “any type”?"),
+        ("commander", "Does it add mana based on your commander's color identity?"),
+        ("variable_output", "Does its mana text use X, “for each,” or “equal to”?"),
+        ("mana_cost", "Does it have an activated ability that costs mana?"),
+        ("tap_cost", "Does an activated ability have {T} in its cost?"),
+        ("life_cost", "Does an activated ability cost life?"),
+        ("discard_cost", "Do you discard a card to activate an ability?"),
+        ("sacrifice_cost", "Do you sacrifice something to activate an ability?"),
+    ):
+        questions.append((lambda c, key=key: bool(feature(c)[key]), question))
+    for amount in range(1, 7):
+        questions.append((lambda c, amount=amount: amount in feature(c)["amounts"],
+                          f"Does it say to add exactly {amount} mana?"))
+    questions.append((lambda c: any(n >= 3 for n in feature(c)["amounts"]),
+                      "Does it say to add at least 3 mana?"))
+    for amount in range(7):
+        questions.append((lambda c, amount=amount: amount in feature(c)["fixed_costs"],
+                          "Does an activated ability cost no mana?" if amount == 0
+                          else f"Does an activated ability cost exactly {amount} mana?"))
+    for count in (1, 2, 3):
+        questions.append((lambda c, count=count: feature(c)["colon_count"] == count,
+                          f"Does its rules text show exactly {count} activated {'ability' if count == 1 else 'abilities'}?"))
+    questions.append((lambda c: feature(c)["colon_count"] >= 4,
+                      "Does its rules text show at least 4 activated abilities?"))
+    return questions
+
+
+def power_toughness_changes(card):
+    """Return written get/gets modifiers; don't infer counters or base stats.
+
+    Keep separate clauses and alternatives separate. A +1/+1 per-creature
+    effect contributes the printed (+1, +1), not its game-dependent total.
+    """
+    part = r"[+\-−](?:\d+(?:\.\d+)?|[XYZ])"
+    pattern = rf"\bgets?\s+({part})\s*/\s*({part})(?![\w/]|\s+counters?\b)"
+
+    def value(raw):
+        raw = raw.upper().replace("−", "-")
+        return raw if raw[-1] in "XYZ" else float(raw)
+
+    changes = set()
+    for power, toughness in re.findall(pattern, oracle_text(card), re.IGNORECASE):
+        pair = value(power), value(toughness)
+        if pair != (0, 0):
+            changes.add(pair)
+    return changes
+
+
+def make_power_toughness_change_questions():
+    cache = {}
+
+    def changes(card):
+        key = id(card)
+        if key not in cache:
+            cache[key] = (card, power_toughness_changes(card))
+        return cache[key][1]
+
+    def has_sign(card, field, sign):
+        return any((value.startswith(sign) if isinstance(value, str)
+                    else value > 0 if sign == "+" else value < 0)
+                   for pair in changes(card) for value in [pair[field]])
+
+    questions = [
+        (lambda c: bool(changes(c)), "Does it give a power or toughness bonus or penalty?"),
+        (lambda c: any(isinstance(v, str) for pair in changes(c) for v in pair),
+         "Does a power or toughness change use X, Y, or Z?"),
+        (lambda c: any(p != 0 and t == 0 for p, t in changes(c)), "Does one of its effects change only power?"),
+        (lambda c: any(p == 0 and t != 0 for p, t in changes(c)), "Does one of its effects change only toughness?"),
+        (lambda c: any(p == t for p, t in changes(c)), "Does it show the same change to power and toughness?"),
+    ]
+    for field, name in enumerate(("power", "toughness")):
+        for sign, label in (("+", "bonus"), ("-", "penalty")):
+            questions.append((lambda c, field=field, sign=sign: has_sign(c, field, sign),
+                              f"Does it give a {name} {label}?"))
+        for amount in range(-7, 8):
+            if amount == 0:
+                continue
+            questions.append((lambda c, field=field, amount=amount: any(pair[field] == amount for pair in changes(c)),
+                              f"Does it give {amount:+d} {name}?"))
+    for amount in (1, 2, 3):
+        questions.append((lambda c, amount=amount: (amount, amount) in changes(c),
+                          f"Does it give +{amount}/+{amount}?"))
+    return questions
+
+
 def primary_creature_face(card, version="v1"):
     """Return the card/front creature face used for printed P/T questions."""
     if version == "v2" and card.get("card_faces"):
@@ -238,6 +401,9 @@ def make_questions(cards, semantic_questions=(), version="v1"):
         questions.append((lambda card, keyword=keyword: keyword in card.get("keywords", []), f"Does it have the {keyword} keyword?"))
 
     questions.extend(semantic_questions)
+    if version == "v2":
+        questions.extend(make_mana_and_activation_questions())
+        questions.extend(make_power_toughness_change_questions())
 
     counts = Counter(text for _, text in questions)
     duplicates = sorted(text for text, count in counts.items() if count > 1)

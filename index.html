@@ -342,6 +342,58 @@
                 },
             };
             const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green).';
+            const manaAndActivationSubtitle = (question) => {
+                const checkWrittenAbilities = ' Check every face, including reminder text and abilities given to other cards.';
+                if (/^Does it give (?:a (?:power|toughness)|[+-]\d)/.test(question)
+                    || question.startsWith('Does a power or toughness change')
+                    || question === 'Does one of its effects change only power?'
+                    || question === 'Does one of its effects change only toughness?'
+                    || question === 'Does it show the same change to power and toughness?') {
+                    return "Look for ‘get’ or ‘gets’ followed by a change such as +2/+2. Use each change as written; don't add bonuses together or multiply ‘for each’ amounts. Counters, printed stats, and setting new base stats don't count." + checkWrittenAbilities;
+                }
+                if (question.startsWith('Can it add')) {
+                    const colorless = question === 'Can it add colorless mana?'
+                        ? ' Colorless mana is {C}. “Any color” excludes it; “any type” can include it.' : '';
+                    return "Count mana the card adds or lets other cards add. Paying mana first still counts. Consider every face and any allowed choices, including commander colors. Don't count mana in costs, tokens it creates, or abilities gained by copying another card." + colorless;
+                }
+                if (question === 'Does its mana text use “any color” wording?') {
+                    return "Look for ‘any color,’ ‘any one color,’ or ‘any combination of colors’ where the card says to add mana. Restrictions, such as your commander's color identity, still count. Check every face.";
+                }
+                if (question === 'Does its mana text say “any type”?') {
+                    return "Look for ‘any type’ where the card says to add mana. A mana type can include colorless; a color cannot. Check every face.";
+                }
+                if (question === "Does it add mana based on your commander's color identity?") {
+                    return "Look for mana limited to a color in your commander's color identity. Check every face. Answer from the text, not the current game state; you don't need to choose a commander.";
+                }
+                if (question === 'Does its mana text use X, “for each,” or “equal to”?') {
+                    return "Look for X, ‘for each,’ or ‘equal to’ where the card says to add mana. Check every face. This asks about the wording, not the amount it could add in a particular game.";
+                }
+                if (question.startsWith('Does it say to add')) {
+                    return "Use the amount in one ‘add’ instruction. {R}{G} is 2 mana; ‘{G} or {U}’ is 1. Don't subtract activation costs or combine activations. Amounts that depend on X or something being counted don't count." + checkWrittenAbilities;
+                }
+                if (question.startsWith('Does its rules text show') && question.includes('activated abilit')) {
+                    return "Activated abilities are abilities you pay a cost to use. Count the ones written with a colon (:). Don't add keyword abilities such as Equip or Cycling unless their colon form is shown." + checkWrittenAbilities;
+                }
+                if (question === 'Does it have an activated ability that costs mana?') {
+                    return "Look for a mana cost before a colon (:). {0} and {T} alone don't count. X and Phyrexian mana symbols do count. Ignore the card's casting cost and payments made after the colon." + checkWrittenAbilities;
+                }
+                if (question === 'Does an activated ability have {T} in its cost?') {
+                    return "Look for {T} before a colon (:). A tap symbol after the colon is part of the effect and doesn't count." + checkWrittenAbilities;
+                }
+                if (question === 'Does an activated ability cost life?') {
+                    return "Look for ‘Pay … life’ before a colon (:). Life lost when the ability resolves doesn't count." + checkWrittenAbilities;
+                }
+                if (question === 'Do you discard a card to activate an ability?') {
+                    return "Look for discarding before a colon (:). Discarding as part of the effect doesn't count." + checkWrittenAbilities;
+                }
+                if (question === 'Do you sacrifice something to activate an ability?') {
+                    return "Look for sacrificing before a colon (:). Sacrificing as part of the effect doesn't count." + checkWrittenAbilities;
+                }
+                if (question === 'Does an activated ability cost no mana?' || question.startsWith('Does an activated ability cost exactly')) {
+                    return "Count only mana before the colon (:): {2}{G} is 3. Don't count the casting cost. Tapping, life, discarding, or sacrificing can still be required. X, Phyrexian mana, and {2/W} don't count as fixed amounts." + checkWrittenAbilities;
+                }
+                return '';
+            };
             
             // --- Utility Functions ---
             const showModal = (message) => {
@@ -486,7 +538,7 @@
                 // It's a decision node, display the question
                 const copy = activeVersion === 'v2' ? v2QuestionCopy[currentNode.question] : null;
                 const subtitle = activeVersion === 'v2'
-                    ? (copy?.subtitle || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
+                    ? (copy?.subtitle || manaAndActivationSubtitle(currentNode.question) || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
                     : '';
                 questionText.textContent = copy?.question || currentNode.question;
                 questionSubtitle.textContent = subtitle;

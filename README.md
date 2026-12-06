@@ -12,6 +12,42 @@ guess count, and backtracking from the final guess and result screens.
 Counts include the answered questions plus the final card guess; backtracking
 removes superseded answers from that total.
 
+V2 also asks about mana-production colors, fixed amounts of mana added,
+activation costs, and counts of written `cost: effect` abilities. Production
+colors use Scryfall's `produced_mana` possibilities, including conditional
+choices and abilities granted by the card. A filter counts as producing mana
+even when it costs mana to activate. Separate text questions identify “any
+color,” “any type,” and Commander color-identity restrictions. “Any type” also
+allows colorless; the generator corrects that omission in the source metadata
+for cards such as Reflecting Pool. “Any color” alone does not add colorless.
+See [Comprehensive Rules 106.1–106.3](https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf#page=12)
+for mana colors, types, and production.
+
+Fixed-output questions concern one explicit `add` instruction, before
+subtracting activation costs. They do not total multiple activations or treat
+an X/“for each”/“equal to” amount as fixed. For example, `Add {R}{G}` adds two,
+while `Add {G}, {W}, or {U}` adds one. Text-based questions examine every face,
+including quoted abilities and Oracle reminder text. Written-ability counts
+count colons; keyword-only abilities without a shown colon do not add to the
+count. Activation-cost questions examine text before each colon, separate
+mana from tapping/life/discard/sacrifice, and count generic plus colored mana.
+An ability whose only mana symbol is `{0}` does not count as costing mana.
+X, Phyrexian mana, and `{2/W}`-style choices are excluded from fixed mana-cost
+totals. In-game questions include these distinctions in their explanations.
+
+Questions can be reused on different branches. A question is removed only
+from the remaining choices on the path where it was already asked.
+
+V2's power/toughness-change questions read bonuses and penalties after `get`
+or `gets`, such as `+2/+2`, `+3/+0`, or `-1/-1`. They cover power and toughness
+amounts from -7 through +7, changes to only one stat, matching changes to both
+stats, and X/Y/Z amounts. Separate effects and modal choices are not added
+together. A printed `+1/+1 for each ...` matches +1/+1, without multiplying
+by a game-state count. Counters, token stats, printed creature stats, and
+effects that set base power/toughness are excluded. Every face, quoted
+ability, and Oracle reminder is included. The question helpers explain this
+scope. These additions do not change the choice questions or split scoring.
+
 Run UI behavior and generator regression checks with:
 
 ```sh

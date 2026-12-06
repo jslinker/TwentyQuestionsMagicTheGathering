@@ -194,6 +194,38 @@ test('all color identity questions get V2 guidance', async () => {
     }
 });
 
+test('all 34 new questions have focused V2 guidance and keep V1 guidance hidden', async () => {
+    const cases = [
+        ...['mana', 'white mana', 'blue mana', 'black mana', 'red mana', 'green mana', 'colorless mana']
+            .map(mana => [`Can it add ${mana}?`, /Paying mana first still counts/]),
+        ['Does its mana text use “any color” wording?', /Restrictions.*still count/],
+        ['Does its mana text say “any type”?', /type can include colorless/],
+        ["Does it add mana based on your commander's color identity?", /not the current game state/],
+        ['Does its mana text use X, “for each,” or “equal to”?', /asks about the wording/],
+        ['Does it have an activated ability that costs mana?', /\{0\} and \{T\} alone don't count/],
+        ['Does an activated ability have {T} in its cost?', /tap symbol after the colon/],
+        ['Does an activated ability cost life?', /Life lost when the ability resolves doesn't count/],
+        ['Do you discard a card to activate an ability?', /Discarding as part of the effect doesn't count/],
+        ['Do you sacrifice something to activate an ability?', /Sacrificing as part of the effect doesn't count/],
+        ...[1, 2, 3, 4, 5, 6].map(n => [`Does it say to add exactly ${n} mana?`, /Don't subtract activation costs/]),
+        ['Does it say to add at least 3 mana?', /Don't subtract activation costs/],
+        ['Does an activated ability cost no mana?', /Tapping, life, discarding, or sacrificing can still be required/],
+        ...[1, 2, 3, 4, 5, 6].map(n => [`Does an activated ability cost exactly ${n} mana?`, /Don't count the casting cost/]),
+        ...[1, 2, 3].map(n => [`Does its rules text show exactly ${n} activated ${n === 1 ? 'ability' : 'abilities'}?`, /colon form is shown/]),
+        ['Does its rules text show at least 4 activated abilities?', /colon form is shown/],
+    ];
+    assert.equal(new Set(cases.map(([q]) => q)).size, 34);
+    for (const [question, expected] of cases) {
+        const data = { question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } };
+        const v2 = await loadGame(data);
+        v2.click('start-button');
+        assert.match(v2.text('question-subtitle'), expected);
+        const v1 = await loadGame(data, 'v1');
+        v1.click('start-button');
+        assert.ok(!v1.visible('question-subtitle'));
+    }
+});
+
 test('V1 keeps original wording and hides every V2 subtitle', async () => {
     const game = await loadGame(clarifiedTree, 'v1');
     game.click('start-button');
@@ -203,6 +235,24 @@ test('V1 keeps original wording and hides every V2 subtitle', async () => {
         if (step < 2) game.click('yes-button');
     }
     assert.equal(game.text('question-text'), 'Does its front creature face have power 1?');
+});
+
+test('V2 explains stat changes separately from counters, printed stats and base stats', async () => {
+    const questions = [
+        'Does it give a power or toughness bonus or penalty?',
+        'Does it give a power bonus?', 'Does it give a toughness penalty?',
+        'Does it give +2 power?', 'Does it give -1 toughness?', 'Does it give +2/+2?',
+        'Does a power or toughness change use X, Y, or Z?',
+        'Does one of its effects change only power?', 'Does one of its effects change only toughness?',
+        'Does it show the same change to power and toughness?',
+    ];
+    for (const question of questions) {
+        const game = await loadGame({question, yes: {card_name: 'Alpha'}, no: {card_name: 'Beta'}});
+        game.click('start-button');
+        assert.match(game.text('question-subtitle'), /Counters, printed stats, and setting new base stats don't count/);
+        assert.match(game.text('question-subtitle'), /don't add bonuses together or multiply/);
+        assert.match(game.text('question-subtitle'), /every face/);
+    }
 });
 
 test('V2 shows the remaining pool at every step, including backtracking and final guesses', async () => {

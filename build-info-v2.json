@@ -1,11 +1,11 @@
 {
-  "built_at": "2026-12-06T14:05:18.415208Z",
+  "built_at": "2026-12-06T16:29:45.072428Z",
   "tag_snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
   "inputs": {
     "card_data_sha256": "4b54c0c310fb692e0499e1bd328ff557cb03db8cd5c3c5e5a522c9ffb365045b",
     "oracle_tags_sha256": "ea0dfbfc60850179dd7ac468b7b4da7764b995192c6f2a5161c9287337bc487c",
     "semantic_questions_sha256": "127ccfb3003a21d840ebe5d0cade2c64afee2bce0dc26096beafbaa866c10ae4",
-    "generator_sha256": "2a2bf065bdee977c36b2ee4e305df36d3a086acefa9a25d637b6c8620a67aedb"
+    "generator_sha256": "b30c86729b03559823980404a75953522a77a874ef111a5c1420dad9a351dcfc"
   },
   "tree_metrics": {
     "represented_records": 34919,
@@ -15,8 +15,8 @@
     "ambiguous_records": 0,
     "largest_leaf": 1,
     "minimum_depth": 10,
-    "maximum_depth": 45,
-    "average_depth": 16.045,
+    "maximum_depth": 36,
+    "average_depth": 15.7565,
     "median_depth": 15,
     "p90_depth": 18,
     "leaf_sizes": {
@@ -26,8 +26,8 @@
     "card_data": "card-data.json",
     "included_records": 34919,
     "excluded_records": 4493,
-    "available_questions": 1699,
-    "questions_used": 830,
+    "available_questions": 1773,
+    "questions_used": 850,
     "semantic_provenance": {
       "snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
       "snapshot_metadata": {
@@ -171,7 +171,7 @@
       {
         "question": "Is it a land that can sacrifice itself to search for another land?",
         "matching_included_records": 56,
-        "used_in_tree": true
+        "used_in_tree": false
       },
       {
         "question": "Can it target more than one object or player?",
@@ -336,41 +336,39 @@
     ],
     "semantic_phase": {
       "represented_records": 34919,
-      "decision_nodes": 32304,
-      "leaf_count": 32305,
-      "single_card_leaves": 30991,
-      "ambiguous_records": 3928,
-      "largest_leaf": 32,
+      "decision_nodes": 33046,
+      "leaf_count": 33047,
+      "single_card_leaves": 32020,
+      "ambiguous_records": 2899,
+      "largest_leaf": 31,
       "minimum_depth": 10,
-      "maximum_depth": 41,
-      "average_depth": 15.8367,
+      "maximum_depth": 30,
+      "average_depth": 15.6138,
       "median_depth": 15,
-      "p90_depth": 18,
+      "p90_depth": 17,
       "leaf_sizes": {
-        "1": 30991,
-        "2": 843,
-        "3": 215,
-        "4": 92,
-        "5": 57,
-        "6": 33,
-        "7": 12,
-        "8": 12,
-        "9": 18,
-        "10": 8,
-        "11": 5,
-        "12": 7,
-        "13": 5,
-        "14": 3,
-        "15": 2,
+        "1": 32020,
+        "2": 682,
+        "3": 170,
+        "4": 68,
+        "5": 39,
+        "6": 21,
+        "7": 16,
+        "8": 11,
+        "9": 8,
+        "10": 3,
+        "11": 3,
+        "12": 2,
+        "13": 2,
         "16": 1,
-        "32": 1
+        "31": 1
       }
     },
     "name_fallback": {
-      "semantic_fallback_leaves": 1314,
-      "records_entering_name_phase": 3928,
-      "distinct_names_entering_name_phase": 3917,
-      "name_question_nodes": 2603
+      "semantic_fallback_leaves": 1027,
+      "records_entering_name_phase": 2899,
+      "distinct_names_entering_name_phase": 2888,
+      "name_question_nodes": 1861
     }
   }
 }

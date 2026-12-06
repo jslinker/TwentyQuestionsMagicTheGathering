@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--card-data", type=Path, default=ROOT / "data" / "card-data.json")
-    parser.add_argument("--tree", type=Path, default=ROOT / "build" / "decision-tree.json")
+    parser.add_argument("--tree", type=Path, default=ROOT / "build" / "decision-tree-v2.json")
+    parser.add_argument("--version", choices=("v1", "v2"), default="v2")
     parser.add_argument("--oracle-tags", type=Path, required=True)
     parser.add_argument(
         "--semantic-config", type=Path, default=ROOT / "config" / "semantic-questions.json"
@@ -37,7 +38,7 @@ def main():
         configured = json.load(file)
 
     semantic_questions, _ = load_semantic_questions(args.oracle_tags, args.semantic_config)
-    questions = make_questions(cards, semantic_questions)
+    questions = make_questions(cards, semantic_questions, version=args.version)
     predicates = {text: function for function, text in questions}
 
     leaf_cards = defaultdict(list)
