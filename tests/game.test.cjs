@@ -201,10 +201,30 @@ test('V1 keeps original wording and hides every V2 subtitle', async () => {
     assert.equal(game.text('question-text'), 'Does its front creature face have power 1?');
 });
 
+test('V2 shows the remaining pool at every step, including backtracking and final guesses', async () => {
+    const game = await loadGame();
+    assert.ok(!game.visible('pool-count'));
+    game.click('start-button');
+    assert.equal(game.text('pool-count'), '4 cards remaining');
+    game.click('yes-button');
+    assert.equal(game.text('pool-count'), '2 cards remaining');
+    game.click('yes-button');
+    assert.equal(game.text('pool-count'), '1 card remaining');
+    game.click('correct-button');
+    assert.equal(game.text('pool-count'), '1 card remaining');
+    game.click('result-back-button');
+    assert.equal(game.text('pool-count'), '2 cards remaining');
+    game.click('back-button');
+    assert.equal(game.text('pool-count'), '4 cards remaining');
+    game.click('no-button');
+    assert.equal(game.text('pool-count'), '2 cards remaining');
+});
+
 test('V1 and V2 load separate card data and decision trees', async () => {
     const v1 = await loadGame(tree, 'v1');
     assert.deepEqual(v1.requestedAssets, ['decision-tree.json', 'card-data.json']);
     v1.click('start-button');
+    assert.ok(!v1.visible('pool-count'));
     const v2 = await loadGame();
     assert.deepEqual(v2.requestedAssets, ['decision-tree-v2.json', 'card-data-v2.json']);
     v2.elements['game-version'].value = 'v1';

@@ -7,7 +7,8 @@ the pipeline updates **V2 only**: `decision-tree-v2.json`, `card-data-v2.json`,
 and build reports untouched.
 
 V2 uses the front face for creature power/toughness and card-color questions.
-It adds question explanations, a final guess count, and backtracking from the final guess and result screens.
+It adds question explanations, the remaining card pool at every step, a final
+guess count, and backtracking from the final guess and result screens.
 Counts include the answered questions plus the final card guess; backtracking
 removes superseded answers from that total.
 

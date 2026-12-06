@@ -121,6 +121,7 @@
         <!-- Header -->
         <h1 class="text-4xl font-bold mb-4 text-white">MTG Card Guesser</h1>
         <p class="text-lg text-gray-300 mb-6">Think of a Magic: The Gathering card that belongs in a normal deck, and I'll try to guess it! Tokens and auxiliary game pieces such as Planes, Schemes, and Vanguard cards aren't included.</p>
+        <p id="pool-count" class="hidden text-sm text-gray-400 mb-4" aria-live="polite"></p>
         <div id="loading" class="hidden text-xl text-gray-400">
             <p>Loading decision tree data... this might take a moment.</p>
             <p id="loading-message" class="mt-2"></p>
@@ -240,6 +241,7 @@
             const resultBackButton = document.getElementById('result-back-button');
             const questionText = document.getElementById('question-text');
             const questionSubtitle = document.getElementById('question-subtitle');
+            const poolCount = document.getElementById('pool-count');
             const namePhaseNotice = document.getElementById('name-phase-notice');
             const namePhaseMessage = document.getElementById('name-phase-message');
             const possibilitiesText = document.getElementById('possibilities-text');
@@ -268,6 +270,16 @@
             let currentNode = null;  // Current node in the decision tree
             let history = [];        // Stack to track visited nodes for 'Back' functionality
             let activeVersion = 'v2';
+            const candidateCounts = new WeakMap();
+
+            const countCandidates = (node) => {
+                const count = node.card_name ? (node.record_count || 1)
+                    : node.remainingPossibleCardNames ? node.remainingPossibleCardNames.length
+                    : countCandidates(node.yes) + countCandidates(node.no);
+                candidateCounts.set(node, count);
+                return count;
+            };
+
             // V2 presentation is separate from the shared tree so V1 keeps its original copy.
             const v2QuestionCopy = {
                 'Does its rules text contain an activated ability with a colon?': {
@@ -301,6 +313,13 @@
                 resultScreen.classList.add('hidden');
                 loadingScreen.classList.add('hidden');
                 screen.classList.remove('hidden');
+                const showPool = activeVersion === 'v2' && currentNode
+                    && [gameScreen, guessScreen, resultScreen].includes(screen);
+                poolCount.classList.toggle('hidden', !showPool);
+                if (showPool) {
+                    const count = candidateCounts.get(currentNode);
+                    poolCount.textContent = `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'} remaining`;
+                }
             };
 
             // --- Game Logic Functions ---
@@ -379,6 +398,7 @@
                             cardMap[card.name] = card;
                         }
                     });
+                    countCandidates(decisionTree);
                     startButton.disabled = false;
                     
                     console.log("Successfully loaded decision tree and card data.");
@@ -426,7 +446,7 @@
                 } else {
                     namePhaseNotice.classList.add('hidden');
                 }
-                // Clear possibilitiesText as the data is no longer directly available in the tree node
+                // The shared pool counter is updated when a screen is displayed.
                 possibilitiesText.textContent = ''; 
                 backButton.disabled = history.length === 0;
             };
@@ -447,6 +467,7 @@
                     currentNode = currentNode.no;
                 }
                 
+                showScreen(gameScreen);
                 askQuestion(); // Ask the next question based on the new current node
             };
 
