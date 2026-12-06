@@ -66,10 +66,10 @@ a:focus-visible, button:focus-visible, select:focus-visible {
 .game-main {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     width: 100%;
-    padding-block: clamp(48px, 8vh, 88px) 32px;
+    padding-block: clamp(32px, 5vh, 56px) 32px;
 }
 #game-container { width: min(100%, 900px); text-align: center; }
 h1, #question-text, #guess-prompt, #guess-text, #result-message, #final-card-name-result {
