@@ -123,9 +123,12 @@ def package_site(snapshot):
             "oracle_tags_sha256": sha256_file(snapshot),
             "semantic_questions_sha256": sha256_file(CONFIG_DIR / "semantic-questions.json"),
             "generator_sha256": sha256_file(SCRIPTS_DIR / "generate_tree.py"),
+            "question_combinations_sha256": sha256_file(SCRIPTS_DIR / "question_combinations.py"),
         },
         "tree_metrics": metrics,
     }
+    if metrics.get("local_improvement"):
+        build_info["inputs"]["local_optimizer_sha256"] = sha256_file(SCRIPTS_DIR / "improve_v2.py")
     write_json(ROOT / "build-info-v2.json", build_info, indent=2)
 
     verify_site()
@@ -266,6 +269,15 @@ def parse_args():
     build_parser = subparsers.add_parser("build", help="build and package from local inputs")
     build_parser.add_argument("--snapshot", type=Path)
 
+    improve_parser = subparsers.add_parser("improve", help="improve a saved V2 tree locally and package it")
+    improve_parser.add_argument("--baseline", type=Path, default=ROOT / "decision-tree-v2.json")
+    improve_parser.add_argument("--width", type=int, default=6)
+    improve_parser.add_argument("--lookahead", type=int, default=2)
+    improve_parser.add_argument("--exact-limit", type=int, default=7)
+    improve_parser.add_argument("--max-pool", type=int, default=128)
+    improve_parser.add_argument("--regions", type=int, default=60)
+    improve_parser.add_argument("--passes", type=int, default=3)
+
     serve_parser = subparsers.add_parser("serve", help="serve the packaged site locally")
     serve_parser.add_argument("--port", type=int, default=8000)
 
@@ -282,6 +294,12 @@ def main():
             build(refresh(args.transport, tags_only=True))
         elif args.action == "build":
             build(args.snapshot)
+        elif args.action == "improve":
+            command = [sys.executable, SCRIPTS_DIR / "improve_v2.py", "--baseline", args.baseline]
+            for option in ("width", "lookahead", "exact_limit", "max_pool", "regions", "passes"):
+                command.extend(["--" + option.replace("_", "-"), getattr(args, option)])
+            run(command)
+            package_site(latest_tag_snapshot())
         elif args.action == "serve":
             if not all(
                 (ROOT / name).is_file()

@@ -143,6 +143,38 @@ Both downloaders use the system `curl` executable by default. This avoids the Py
 
 ## Building the game
 
+### Improving the saved V2 tree
+
+Run `python3 scripts/pipeline.py improve` to improve and package the current
+V2 tree. This is a separate local optimizer; it does not read, restart, or
+modify the exhaustive-search experiment. It uses the full current V2 question
+pool, including CMC groups and the 40 written power/toughness-change questions.
+
+The objective compares record-weighted leaf depths from deepest to shallowest:
+lower maximum depth wins, then fewer records at that depth, then fewer at the
+next depth, and so on. Equal or worse candidates retain the saved subtree.
+Every card route is validated before the output is written and packaged.
+
+By default, each pass visits up to 60 of the deepest unvisited disjoint regions with at most
+128 records, trying six candidate questions at each of two lookahead levels
+and completing each proposal greedily. Pools of seven records or fewer are
+searched completely over the available semantic splits, with the existing
+name fallback policy when no semantic split remains. This is local improvement,
+not a proof that the complete tree is globally optimal.
+
+Question masks are cached under `build/local-improvement-masks.json` and
+invalidated when their inputs change. To spend more effort on a later run:
+
+```sh
+python3 scripts/pipeline.py improve --width 12 --lookahead 3 --regions 120
+```
+
+`--baseline PATH` chooses an explicit starting tree; otherwise each run starts
+from the packaged V2 tree. `--max-pool`, `--exact-limit`, and `--passes` control
+the other search limits. Build metrics record the baseline, settings, and
+accepted replacements. Ordinary `pipeline.py build` still performs a fresh
+greedy build; use `improve` to preserve and refine the saved tree.
+
 Build from the card data and newest local Tagger snapshot:
 
 ```sh

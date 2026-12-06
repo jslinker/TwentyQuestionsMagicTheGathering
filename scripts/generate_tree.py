@@ -5,6 +5,7 @@ import re
 import statistics
 from collections import Counter
 from pathlib import Path
+from question_combinations import make_combination_questions, ManaValueGroups, evaluate_card_test
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CARD_DATA_FILE = ROOT / "data" / "card-data.json"
@@ -404,6 +405,7 @@ def make_questions(cards, semantic_questions=(), version="v1"):
     if version == "v2":
         questions.extend(make_mana_and_activation_questions())
         questions.extend(make_power_toughness_change_questions())
+        questions.extend(make_combination_questions(cards))
 
     counts = Counter(text for _, text in questions)
     duplicates = sorted(text for text, count in counts.items() if count > 1)
@@ -468,10 +470,11 @@ def build_question_masks(cards, questions):
     return masks
 
 
-def build_tree(cards, questions):
+def build_tree(cards, questions, *, mana_groups=False):
     """Build using integer bitsets so full regeneration remains practical."""
     question_masks = build_question_masks(cards, questions)
     chosen_questions, leaf_counts = set(), Counter()
+    mana = ManaValueGroups(cards) if mana_groups else None
 
     def card_indices(mask):
         while mask:
@@ -485,7 +488,7 @@ def build_tree(cards, questions):
             leaf_counts[1] += 1
             return {"card_name": cards[next(card_indices(card_mask))]["name"], "depth": depth}
 
-        best_id, best_balance = None, -1
+        best_id, best_balance, best_yes, card_test, question_text = None, -1, None, None, None
         for question_id in available_ids:
             yes_count = (card_mask & question_masks[question_id]).bit_count()
             if yes_count in (0, card_count):
@@ -494,17 +497,30 @@ def build_tree(cards, questions):
             balance = min(yes_count, card_count - yes_count)
             if balance > best_balance:
                 best_id, best_balance = question_id, balance
+                best_yes = card_mask & question_masks[question_id]
+                question_text = questions[question_id][1]
 
-        if best_id is None:
+        if mana is not None:
+            for yes, values, selected in mana.partitions(card_mask):
+                balance = min(yes.bit_count(), card_count - yes.bit_count())
+                if balance > best_balance:
+                    best_id, best_balance, best_yes = None, balance, yes
+                    question_text, card_test = mana.describe(values, selected)
+
+        if best_yes is None:
             leaf_counts[card_count] += 1
             return {"remainingPossibleCardNames": [cards[index]["name"] for index in card_indices(card_mask)], "depth": depth}
 
-        chosen_questions.add(best_id)
-        yes_mask = card_mask & question_masks[best_id]
+        if best_id is not None:
+            chosen_questions.add(best_id)
+        yes_mask = best_yes
         remaining_ids = tuple(qid for qid in available_ids if qid != best_id)
-        return {"question": questions[best_id][1], "depth": depth,
+        result = {"question": question_text, "depth": depth,
                 "yes": recurse(yes_mask, remaining_ids, depth + 1),
                 "no": recurse(card_mask ^ yes_mask, remaining_ids, depth + 1)}
+        if card_test:
+            result["card_test"] = card_test
+        return result
 
     tree = recurse((1 << len(cards)) - 1, tuple(range(len(questions))), 0)
     return tree, chosen_questions, leaf_counts
@@ -642,6 +658,8 @@ def validate_card_routes(cards, tree, questions):
         while "question" in node:
             if node.get("phase") == "name":
                 answer = evaluate_name_test(card["name"], node.get("name_test", {}))
+            elif node.get("card_test"):
+                answer = evaluate_card_test(card, node["card_test"])
             else:
                 function = question_map.get(node["question"])
                 if function is None:
@@ -720,13 +738,17 @@ def main():
     semantic_questions, provenance = load_semantic_questions(args.oracle_tags, args.semantic_config)
     questions = make_questions(cards, semantic_questions, version=args.version)
     print(f"Building a tree for {len(cards):,} records with {len(questions):,} questions...")
-    tree, chosen_ids, leaf_counts = build_tree(cards, questions)
+    tree, chosen_ids, leaf_counts = build_tree(cards, questions, mana_groups=args.version == "v2")
     semantic_metrics = calculate_tree_metrics(tree)
     tree, name_fallback_statistics = expand_name_fallbacks(tree)
     internal_count = validate_tree(tree, len(cards))
     validate_card_routes(cards, tree, questions)
     metrics = calculate_tree_metrics(tree)
-    chosen_question_text = {questions[index][1] for index in chosen_ids}
+    def used_text(node):
+        if "question" not in node or node.get("phase") == "name":
+            return set()
+        return {node["question"]} | used_text(node["yes"]) | used_text(node["no"])
+    chosen_question_text = used_text(tree)
     semantic_statistics = []
     for function, text in semantic_questions:
         semantic_statistics.append({
@@ -740,7 +762,9 @@ def main():
         "included_records": len(cards),
         "excluded_records": len(all_cards) - len(cards),
         "available_questions": len(questions),
-        "questions_used": len(chosen_ids),
+        "questions_used": len(chosen_question_text),
+        "mana_value_group_family": {"values": sorted({c["cmc"] for c in cards}),
+                                    "distinct_partitions": (1 << (len({c["cmc"] for c in cards}) - 1)) - 1} if args.version == "v2" else None,
         "semantic_provenance": provenance,
         "semantic_questions": semantic_statistics,
         "semantic_phase": semantic_metrics,

@@ -255,6 +255,19 @@ test('V2 explains stat changes separately from counters, printed stats and base 
     }
 });
 
+test('V2 explains value groups, parity, hybrid colors and separate faces', async () => {
+    for (const [question,pattern] of [
+        ['Is its mana value 1, 3, or 5?',/fractional value is neither/],
+        ['Is its mana value odd?',/Zero is even/],
+        ['Does its mana cost include blue and green?',/Check faces separately/],
+        ['Does its mana cost contain blue and green, with no other colors?',/Count both colors of a hybrid symbol/],
+    ]) {
+        const game=await loadGame({question,yes:{card_name:'Alpha'},no:{card_name:'Beta'}});
+        game.click('start-button');
+        assert.match(game.text('question-subtitle'),pattern);
+    }
+});
+
 test('V2 shows the remaining pool at every step, including backtracking and final guesses', async () => {
     const game = await loadGame();
     assert.ok(!game.visible('pool-count'));

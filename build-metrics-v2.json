@@ -7,7 +7,7 @@
   "largest_leaf": 1,
   "minimum_depth": 10,
   "maximum_depth": 36,
-  "average_depth": 15.7565,
+  "average_depth": 15.7501,
   "median_depth": 15,
   "p90_depth": 18,
   "leaf_sizes": {
@@ -17,8 +17,8 @@
   "card_data": "card-data.json",
   "included_records": 34919,
   "excluded_records": 4493,
-  "available_questions": 1773,
-  "questions_used": 850,
+  "available_questions": 2034,
+  "questions_used": 867,
   "semantic_provenance": {
     "snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
     "snapshot_metadata": {
@@ -37,6 +37,66 @@
     "config": "semantic-questions.json",
     "config_version": 5,
     "semantic_question_count": 57
+  },
+  "semantic_phase": {
+    "represented_records": 34919,
+    "decision_nodes": 33046,
+    "leaf_count": 33047,
+    "single_card_leaves": 32023,
+    "ambiguous_records": 2889,
+    "largest_leaf": 31,
+    "minimum_depth": 10,
+    "maximum_depth": 30,
+    "average_depth": 15.6074,
+    "median_depth": 15,
+    "p90_depth": 17,
+    "leaf_sizes": {
+      "1": 32023,
+      "2": 680,
+      "3": 170,
+      "4": 68,
+      "5": 39,
+      "6": 20,
+      "7": 16,
+      "8": 11,
+      "9": 8,
+      "10": 3,
+      "11": 3,
+      "12": 2,
+      "13": 2,
+      "16": 1,
+      "31": 1
+    }
+  },
+  "name_fallback": {
+    "semantic_fallback_leaves": 1024,
+    "records_entering_name_phase": 2889,
+    "distinct_names_entering_name_phase": 2885,
+    "name_question_nodes": 1861
+  },
+  "mana_value_group_family": {
+    "values": [
+      0.0,
+      0.5,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0,
+      13.0,
+      14.0,
+      15.0,
+      16.0,
+      1000000.0
+    ],
+    "distinct_partitions": 262143
   },
   "semantic_questions": [
     {
@@ -150,7 +210,7 @@
       "used_in_tree": true
     },
     {
-      "question": "Can it return a permanent from the battlefield to its owner\u2019s hand?",
+      "question": "Can it return a permanent from the battlefield to its owner’s hand?",
       "matching_included_records": 959,
       "used_in_tree": true
     },
@@ -210,7 +270,7 @@
       "used_in_tree": true
     },
     {
-      "question": "Can it change a permanent\u2019s card type or subtype?",
+      "question": "Can it change a permanent’s card type or subtype?",
       "matching_included_records": 1354,
       "used_in_tree": true
     },
@@ -240,7 +300,7 @@
       "used_in_tree": true
     },
     {
-      "question": "Does its rules text care about a creature\u2019s power?",
+      "question": "Does its rules text care about a creature’s power?",
       "matching_included_records": 1601,
       "used_in_tree": true
     },
@@ -315,7 +375,7 @@
       "used_in_tree": true
     },
     {
-      "question": "Can it let you look at an opponent\u2019s hand?",
+      "question": "Can it let you look at an opponent’s hand?",
       "matching_included_records": 243,
       "used_in_tree": true
     },
@@ -325,40 +385,396 @@
       "used_in_tree": true
     }
   ],
-  "semantic_phase": {
-    "represented_records": 34919,
-    "decision_nodes": 33046,
-    "leaf_count": 33047,
-    "single_card_leaves": 32020,
-    "ambiguous_records": 2899,
-    "largest_leaf": 31,
-    "minimum_depth": 10,
-    "maximum_depth": 30,
-    "average_depth": 15.6138,
-    "median_depth": 15,
-    "p90_depth": 17,
-    "leaf_sizes": {
-      "1": 32020,
-      "2": 682,
-      "3": 170,
-      "4": 68,
-      "5": 39,
-      "6": 21,
-      "7": 16,
-      "8": 11,
-      "9": 8,
-      "10": 3,
-      "11": 3,
-      "12": 2,
-      "13": 2,
-      "16": 1,
-      "31": 1
-    }
-  },
-  "name_fallback": {
-    "semantic_fallback_leaves": 1027,
-    "records_entering_name_phase": 2899,
-    "distinct_names_entering_name_phase": 2888,
-    "name_question_nodes": 1861
+  "local_improvement": {
+    "baseline_sha256": "880ec38ac34f232803be543c2feb347a92f15203f3ed28588e9084b4619c1261",
+    "baseline_metrics": {
+      "represented_records": 34919,
+      "decision_nodes": 34907,
+      "leaf_count": 34908,
+      "single_card_leaves": 34908,
+      "ambiguous_records": 0,
+      "largest_leaf": 1,
+      "minimum_depth": 10,
+      "maximum_depth": 36,
+      "average_depth": 15.7565,
+      "median_depth": 15,
+      "p90_depth": 18,
+      "leaf_sizes": {
+        "1": 34908
+      }
+    },
+    "objective": "leaf-depth histogram, deepest first",
+    "width": 6,
+    "lookahead": 2,
+    "exact_limit": 7,
+    "max_pool": 128,
+    "regions": 60,
+    "passes": 3,
+    "accepted": [
+      {
+        "pass": 1,
+        "path": "NNNYNYYYY",
+        "records": 64,
+        "height_before": 21,
+        "height_after": 21
+      },
+      {
+        "pass": 1,
+        "path": "NYYNNNYNN",
+        "records": 96,
+        "height_before": 21,
+        "height_after": 20
+      },
+      {
+        "pass": 1,
+        "path": "NYYNNNNYNN",
+        "records": 98,
+        "height_before": 20,
+        "height_after": 20
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYYYNY",
+        "records": 101,
+        "height_before": 21,
+        "height_after": 21
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYNYNN",
+        "records": 108,
+        "height_before": 19,
+        "height_after": 18
+      },
+      {
+        "pass": 1,
+        "path": "YYYNNYNNNNY",
+        "records": 64,
+        "height_before": 17,
+        "height_after": 17
+      },
+      {
+        "pass": 1,
+        "path": "NYYNNNNNNY",
+        "records": 87,
+        "height_before": 17,
+        "height_after": 17
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYYYY",
+        "records": 110,
+        "height_before": 19,
+        "height_after": 18
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYNNYNY",
+        "records": 52,
+        "height_before": 17,
+        "height_after": 17
+      },
+      {
+        "pass": 1,
+        "path": "NYYNYYNNY",
+        "records": 55,
+        "height_before": 18,
+        "height_after": 17
+      },
+      {
+        "pass": 1,
+        "path": "YYYNNYNNNNN",
+        "records": 111,
+        "height_before": 16,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYNNNNNN",
+        "records": 99,
+        "height_before": 15,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "YYYNNYNNNY",
+        "records": 66,
+        "height_before": 16,
+        "height_after": 16
+      },
+      {
+        "pass": 1,
+        "path": "YYNYYYNNNY",
+        "records": 68,
+        "height_before": 16,
+        "height_after": 16
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYNNYNN",
+        "records": 115,
+        "height_before": 15,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "YYNYNYNYNY",
+        "records": 74,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YYNYYYYNY",
+        "records": 65,
+        "height_before": 16,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NYYNYYYN",
+        "records": 89,
+        "height_before": 16,
+        "height_after": 16
+      },
+      {
+        "pass": 1,
+        "path": "NNNNNYNYY",
+        "records": 64,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYYYN",
+        "records": 94,
+        "height_before": 16,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NYNNNNYYY",
+        "records": 63,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYNNNYN",
+        "records": 81,
+        "height_before": 14,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "YYNYNYNYNN",
+        "records": 118,
+        "height_before": 14,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "NNNNNNYYY",
+        "records": 121,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YYYNNNNN",
+        "records": 110,
+        "height_before": 16,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "NYYYYYNY",
+        "records": 117,
+        "height_before": 16,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "NNYNYNNYN",
+        "records": 115,
+        "height_before": 15,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "YYNYNYNYY",
+        "records": 87,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YYYYYNNNY",
+        "records": 82,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YNNNNNNYN",
+        "records": 79,
+        "height_before": 15,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "NYYNYNYN",
+        "records": 75,
+        "height_before": 16,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YNNNNYYYY",
+        "records": 50,
+        "height_before": 15,
+        "height_after": 15
+      },
+      {
+        "pass": 1,
+        "path": "YNYYYNNYNY",
+        "records": 41,
+        "height_before": 14,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "YNYYYNNYNN",
+        "records": 112,
+        "height_before": 13,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "YYYNYYYNNNN",
+        "records": 103,
+        "height_before": 12,
+        "height_after": 12
+      },
+      {
+        "pass": 1,
+        "path": "NNNNNNYNN",
+        "records": 116,
+        "height_before": 14,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYYYY",
+        "records": 116,
+        "height_before": 15,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "NNNNYNNNYNN",
+        "records": 107,
+        "height_before": 12,
+        "height_after": 12
+      },
+      {
+        "pass": 1,
+        "path": "NNNNNNNYYY",
+        "records": 100,
+        "height_before": 13,
+        "height_after": 12
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYNNYY",
+        "records": 86,
+        "height_before": 14,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "YYNNYYNNNN",
+        "records": 100,
+        "height_before": 13,
+        "height_after": 12
+      },
+      {
+        "pass": 1,
+        "path": "YYYYYNNNNN",
+        "records": 83,
+        "height_before": 13,
+        "height_after": 13
+      },
+      {
+        "pass": 1,
+        "path": "YYYNNYNNY",
+        "records": 84,
+        "height_before": 14,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "YYNYYYYNNNY",
+        "records": 45,
+        "height_before": 12,
+        "height_after": 11
+      },
+      {
+        "pass": 1,
+        "path": "YYYYYNNNNY",
+        "records": 73,
+        "height_before": 13,
+        "height_after": 12
+      },
+      {
+        "pass": 1,
+        "path": "NYNYYNNNN",
+        "records": 64,
+        "height_before": 14,
+        "height_after": 14
+      },
+      {
+        "pass": 1,
+        "path": "NYNNYNNNN",
+        "records": 125,
+        "height_before": 13,
+        "height_after": 13
+      },
+      {
+        "pass": 2,
+        "path": "NNNNYNNNNNY",
+        "records": 39,
+        "height_before": 11,
+        "height_after": 11
+      },
+      {
+        "pass": 2,
+        "path": "NNNNNYNYN",
+        "records": 117,
+        "height_before": 13,
+        "height_after": 13
+      },
+      {
+        "pass": 2,
+        "path": "NNNNYYNNY",
+        "records": 73,
+        "height_before": 13,
+        "height_after": 13
+      },
+      {
+        "pass": 2,
+        "path": "NYYNNNNYNY",
+        "records": 45,
+        "height_before": 12,
+        "height_after": 12
+      },
+      {
+        "pass": 3,
+        "path": "YYNYYNNNNN",
+        "records": 112,
+        "height_before": 12,
+        "height_after": 11
+      }
+    ]
   }
 }

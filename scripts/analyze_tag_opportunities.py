@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from generate_tree import load_semantic_questions, make_questions, normal_deck_card_exclusion
+from question_combinations import evaluate_card_test
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -46,7 +47,8 @@ def main():
     for card in cards:
         node = tree
         while "question" in node and node.get("phase") != "name":
-            node = node["yes"] if predicates[node["question"]](card) else node["no"]
+            answer = evaluate_card_test(card, node["card_test"]) if node.get("card_test") else predicates[node["question"]](card)
+            node = node["yes"] if answer else node["no"]
         leaf_id = id(node)
         leaf_cards[leaf_id].append(card)
         leaf_for_oracle_id[card["oracle_id"]] = leaf_id
