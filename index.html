@@ -25,10 +25,68 @@
             background-color: rgba(31, 41, 55, 0.95); /* Semi-transparent dark background */
             backdrop-filter: blur(8px);
         }
+        .site-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: clamp(8px, 3vw, 16px);
+            width: 100%;
+        }
+        .studio-link {
+            flex-shrink: 0;
+            width: min(81px, 20vw);
+        }
+        .studio-link img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .patreon-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            min-height: 28px;
+            max-width: calc(100% - min(81px, 20vw) - clamp(8px, 3vw, 16px));
+            padding: clamp(6px, 1.5vw, 8px) clamp(8px, 2vw, 12px);
+            border-radius: 999px;
+            background-color: #ff424d;
+            color: #160b0c;
+            font-size: clamp(10px, 2.5vw, 11px);
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            transition: background-color 150ms ease;
+        }
+        .patreon-link:hover {
+            background-color: #ff6871;
+        }
+        .site-header a:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 6px;
+        }
+        .game-main {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 32px 0;
+        }
     </style>
 </head>
-<body class="magic-card-bg flex items-center justify-center min-h-screen p-4">
+<body class="magic-card-bg flex flex-col min-h-screen p-4">
 
+    <header class="site-header">
+        <a class="studio-link" href="https://slinkeranimation.com" aria-label="Slinker Animation Studios home">
+            <img src="assets/slinker-animation-logo.png" alt="Slinker Animation Studios" width="243" height="144">
+        </a>
+        <a class="patreon-link" href="https://www.patreon.com/cw/josephslinker" target="_blank" rel="noopener noreferrer">
+            Support me on Patreon
+        </a>
+    </header>
+
+    <main class="game-main">
     <div id="game-container" class="card-container rounded-3xl shadow-2xl p-8 max-w-lg w-full text-center">
 
         <!-- Header -->
@@ -117,6 +175,8 @@
         </div>
 
     </div>
+
+    </main>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
