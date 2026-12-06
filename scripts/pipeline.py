@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from generate_tree import normal_deck_card_exclusion
@@ -69,11 +70,28 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def usd_price(card):
+    """Lowest available USD quote in this Oracle snapshot, across finishes."""
+    prices = []
+    for field in ("usd", "usd_foil", "usd_etched"):
+        value = card.get("prices", {}).get(field)
+        if value is None:
+            continue
+        try:
+            price = Decimal(str(value))
+        except InvalidOperation:
+            continue
+        if price.is_finite() and price >= 0:
+            prices.append(price)
+    return float(min(prices)) if prices else None
+
+
 def compact_card(card):
     compact = {
         "name": card["name"],
         "layout": card.get("layout"),
         "type_line": card.get("type_line", ""),
+        "price_usd": usd_price(card),
     }
     if card.get("image_uris", {}).get("normal"):
         compact["image_uris"] = {"normal": card["image_uris"]["normal"]}
@@ -107,6 +125,15 @@ def package_site(snapshot):
     with (DATA_DIR / "card-data.json").open("r", encoding="utf-8") as file:
         cards = json.load(file)
     normal_cards = [compact_card(card) for card in cards if normal_deck_card_exclusion(card) is None]
+    # A few Oracle records share a name. Give them one consistent price so the
+    # browser's name lookup cannot retain a cheap card through an unpriced record.
+    prices_by_name = {}
+    for card in normal_cards:
+        price = card["price_usd"]
+        if price is not None:
+            prices_by_name[card["name"]] = min(price, prices_by_name.get(card["name"], price))
+    for card in normal_cards:
+        card["price_usd"] = prices_by_name.get(card["name"])
 
     shutil.copy2(tree_path, ROOT / "decision-tree-v2.json")
     shutil.copy2(metrics_path, ROOT / "build-metrics-v2.json")
@@ -161,6 +188,8 @@ def verify_site(version="v2"):
 
     if not isinstance(cards, list) or not cards:
         raise ValueError("packaged card-data.json is not a non-empty array")
+    if version == "v2" and any("price_usd" not in card for card in cards):
+        raise ValueError("V2 card data is missing the price snapshot; rebuild the V2 bundle")
     excluded = [card["name"] for card in cards if normal_deck_card_exclusion(card) is not None]
     if excluded:
         raise ValueError(f"packaged card data contains excluded game pieces: {excluded[:5]}")

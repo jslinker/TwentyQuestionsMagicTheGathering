@@ -12,6 +12,17 @@ guess count, and backtracking from the final guess and result screens.
 Counts include the answered questions plus the final card guess; backtracking
 removes superseded answers from that total.
 
+Each V2 round first asks whether to skip cards cheaper than $1. This preference
+is excluded from the question total. Choosing Yes prunes the round's tree and
+skips questions whose other branch is empty; choosing No keeps the full pool.
+Restart and Play Again ask the preference again. V1 does not use this filter.
+
+V2's compact lookup includes `price_usd`, the lowest available USD quote across
+normal, foil, and etched finishes in the downloaded Scryfall Oracle snapshot.
+Prices are saved with the bundle, not fetched live. Cards priced exactly $1 and
+cards without a USD quote stay eligible. Records sharing a name use their
+lowest known quote. Run `pipeline.py refresh` to update both cards and prices.
+
 Run UI behavior and generator regression checks with:
 
 ```sh
