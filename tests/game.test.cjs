@@ -12,7 +12,8 @@ const tree = {
 };
 
 // Run the actual page script with a minimal DOM and deterministic game data.
-async function loadGame(data = tree) {
+async function loadGame(data = tree, version = 'v2') {
+    const requestedAssets = [];
     function element(classes = '') {
         const classNames = new Set(classes.split(/\s+/));
         const listeners = {};
@@ -27,6 +28,7 @@ async function loadGame(data = tree) {
             set innerHTML(value) { this.children = []; },
             appendChild(child) { this.children.push(child); },
             addEventListener(name, callback) { listeners[name] = callback; },
+            change() { return listeners.change(); },
             click() {
                 assert.equal(this.disabled, false, 'Cannot click a disabled button');
                 return listeners.click();
@@ -37,19 +39,24 @@ async function loadGame(data = tree) {
     for (const match of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)) {
         elements[match[1]] = element(match[0].match(/class="([^"]*)"/)?.[1]);
     }
-    elements['game-version'].value = html.match(/<option value="([^"]+)" selected>/)[1];
+    assert.equal(html.match(/<option value="([^"]+)" selected>/)[1], 'v2');
+    elements['game-version'].value = version;
     vm.runInNewContext(script, {
         document: {
             getElementById: id => { assert.ok(elements[id], `Missing element: ${id}`); return elements[id]; },
             createElement: () => element(),
             addEventListener: (name, callback) => callback(),
         },
-        fetch: async url => ({ ok: true, json: async () => url === 'decision-tree.json' ? data : [] }),
+        fetch: async url => {
+            requestedAssets.push(url);
+            return { ok: true, json: async () => url.startsWith('decision-tree') ? data : [] };
+        },
         console: { log() {}, error: console.error },
     });
     await new Promise(resolve => setImmediate(resolve));
     return {
         elements,
+        requestedAssets,
         click: id => elements[id].click(),
         visible: id => !elements[id].classList.contains('hidden'),
         text: id => elements[id].textContent,
@@ -110,8 +117,7 @@ test('V2 supports going back after selecting a card from multiple candidates', a
 });
 
 test('V1 retains the original final guess and result controls', async () => {
-    const game = await loadGame();
-    game.elements['game-version'].value = 'v1';
+    const game = await loadGame(tree, 'v1');
     game.click('start-button');
     game.click('yes-button');
     game.click('yes-button');
@@ -131,4 +137,75 @@ test('a root card guess counts once and has no earlier question', async () => {
     assert.equal(game.elements['guess-back-button'].disabled, true);
     game.click('correct-button');
     assert.equal(game.elements['result-back-button'].disabled, true);
+});
+
+const clarifiedTree = {
+    question: 'Does its rules text contain an activated ability with a colon?',
+    yes: {
+        question: 'Does its color identity contain exactly one color?',
+        yes: {
+            question: 'Does its front creature face have power 1?',
+            yes: tree,
+            no: { card_name: 'Forest' },
+        },
+        no: { card_name: 'Alpha' },
+    },
+    no: { card_name: 'Beta' },
+};
+
+test('V2 shows question guidance and clears it on unrelated questions', async () => {
+    const game = await loadGame(clarifiedTree);
+    game.click('start-button');
+    assert.ok(game.visible('question-subtitle'));
+    assert.equal(game.text('question-subtitle'), "Basic lands have an activated ability, even though it's rarely printed on the card.");
+    game.click('yes-button');
+    assert.match(game.text('question-subtitle'), /mana cost and rules text on both faces/);
+    assert.match(game.text('question-subtitle'), /Ignore reminder text/);
+    game.click('yes-button');
+    assert.equal(game.text('question-text'), 'Is it a creature, and does it have a power of 1?');
+    assert.equal(game.text('question-subtitle'), 'If it has 2 faces, use the power of the front face.');
+    game.click('yes-button');
+    assert.equal(game.text('question-subtitle'), '');
+    assert.ok(!game.visible('question-subtitle'));
+    game.click('back-button');
+    assert.equal(game.text('question-subtitle'), 'If it has 2 faces, use the power of the front face.');
+});
+
+test('all color identity questions get V2 guidance', async () => {
+    const packagedTree = JSON.parse(readFileSync(require('node:path').join(__dirname, '../decision-tree.json'), 'utf8'));
+    const questions = new Set();
+    function visit(node) {
+        if (node.question?.toLowerCase().includes('color identity')) questions.add(node.question);
+        if (node.yes) visit(node.yes);
+        if (node.no) visit(node.no);
+    }
+    visit(packagedTree);
+    assert.ok(questions.size > 1);
+    for (const question of questions) {
+        const game = await loadGame({ question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } });
+        game.click('start-button');
+        assert.equal(game.text('question-text'), question);
+        assert.ok(game.visible('question-subtitle'));
+        assert.match(game.text('question-subtitle'), /Forest adds green/);
+    }
+});
+
+test('V1 keeps original wording and hides every V2 subtitle', async () => {
+    const game = await loadGame(clarifiedTree, 'v1');
+    game.click('start-button');
+    for (let step = 0; step < 3; step++) {
+        assert.ok(!game.visible('question-subtitle'));
+        assert.equal(game.text('question-subtitle'), '');
+        if (step < 2) game.click('yes-button');
+    }
+    assert.equal(game.text('question-text'), 'Does its front creature face have power 1?');
+});
+
+test('V2 explains card color separately from color identity', async () => {
+    const game = await loadGame({ question: 'Is the card itself colorless?', yes: tree, no: tree });
+    game.click('start-button');
+    assert.ok(game.visible('question-subtitle'));
+    assert.match(game.text('question-subtitle'), /Basic lands are colorless/);
+    assert.match(game.text('question-subtitle'), /mana cost, a color indicator/);
+    assert.match(game.text('question-subtitle'), /use the front face/);
 });

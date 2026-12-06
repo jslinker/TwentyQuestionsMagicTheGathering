@@ -148,6 +148,7 @@
             </div>
             <div id="question-area" class="mb-6">
                 <p id="question-text" class="text-2xl font-semibold mb-4"></p>
+                <p id="question-subtitle" class="hidden text-sm text-gray-300 mb-4"></p>
                 <div class="flex justify-center space-x-4">
                     <button id="yes-button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-full shadow-md transition-all duration-300 transform hover:scale-105">
                         Yes
@@ -238,6 +239,7 @@
             const guessBackButton = document.getElementById('guess-back-button');
             const resultBackButton = document.getElementById('result-back-button');
             const questionText = document.getElementById('question-text');
+            const questionSubtitle = document.getElementById('question-subtitle');
             const namePhaseNotice = document.getElementById('name-phase-notice');
             const namePhaseMessage = document.getElementById('name-phase-message');
             const possibilitiesText = document.getElementById('possibilities-text');
@@ -266,6 +268,20 @@
             let currentNode = null;  // Current node in the decision tree
             let history = [];        // Stack to track visited nodes for 'Back' functionality
             let activeVersion = 'v2';
+            // V2 presentation is separate from the shared tree so V1 keeps its original copy.
+            const v2QuestionCopy = {
+                'Does its rules text contain an activated ability with a colon?': {
+                    subtitle: "Basic lands have an activated ability, even though it's rarely printed on the card.",
+                },
+                'Does its front creature face have power 1?': {
+                    question: 'Is it a creature, and does it have a power of 1?',
+                    subtitle: 'If it has 2 faces, use the power of the front face.',
+                },
+                'Is the card itself colorless?': {
+                    subtitle: "Basic lands are colorless. A card's color comes from colored symbols in its mana cost, a color indicator, or an ability that defines its color (such as devoid). Producing colored mana or having colored symbols in rules text doesn't make a card colored. For two-faced cards, use the front face.",
+                },
+            };
+            const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green).';
             
             // --- Utility Functions ---
             const showModal = (message) => {
@@ -393,7 +409,13 @@
                 }
 
                 // It's a decision node, display the question
-                questionText.textContent = currentNode.question;
+                const copy = activeVersion === 'v2' ? v2QuestionCopy[currentNode.question] : null;
+                const subtitle = activeVersion === 'v2'
+                    ? (copy?.subtitle || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
+                    : '';
+                questionText.textContent = copy?.question || currentNode.question;
+                questionSubtitle.textContent = subtitle;
+                questionSubtitle.classList.toggle('hidden', !subtitle);
                 if (currentNode.phase === 'name') {
                     namePhaseMessage.textContent = `The card-property questions narrowed this to ${currentNode.fallback_group_size} possible names. I’ll use simple questions about the printed card name to finish.`;
                     namePhaseNotice.classList.remove('hidden');
@@ -478,7 +500,7 @@
                     currentNode.remainingPossibleCardNames.forEach(cardName => {
                         const button = document.createElement('button');
                         button.textContent = cardName;
-                        button.className = 'bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105';
+                        button.className = 'candidate-button';
                         button.addEventListener('click', () => {
                             handleSpecificCardChosen(cardName);
                         });
