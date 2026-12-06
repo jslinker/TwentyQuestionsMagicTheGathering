@@ -183,17 +183,6 @@
             </div>
         </div>
 
-        <!-- V2 round preference, separate from the counted card questions -->
-        <div id="preference-screen" class="hidden">
-            <p class="text-sm text-gray-400 mb-3">Round preference</p>
-            <p class="text-2xl font-semibold mb-4">Should I skip cards that are cheaper than $1?</p>
-            <p class="text-sm text-gray-300 mb-6">This doesn't count as a question. Uses saved USD prices; cards without a price stay in the pool.</p>
-            <div class="flex justify-center space-x-4">
-                <button id="preference-yes-button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-full">Yes</button>
-                <button id="preference-no-button" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-full">No</button>
-            </div>
-        </div>
-
         <!-- Game Screen -->
         <div id="game-screen" class="hidden">
             <div id="name-phase-notice" class="hidden mb-5 rounded-xl border border-amber-500/60 bg-amber-950/80 p-4 text-left">
@@ -288,7 +277,6 @@
             const startScreen = document.getElementById('start-screen');
             const gameIntro = document.getElementById('game-intro');
             const gameScreen = document.getElementById('game-screen');
-            const preferenceScreen = document.getElementById('preference-screen');
             const guessScreen = document.getElementById('guess-screen');
             const resultScreen = document.getElementById('result-screen');
             const loadingScreen = document.getElementById('loading');
@@ -330,7 +318,6 @@
             let currentNode = null;  // Current node in the decision tree
             let history = [];        // Stack to track visited nodes for 'Back' functionality
             let activeVersion = 'v2';
-            let skipCheapCards = false;
             const candidateCounts = new WeakMap();
 
             const countCandidates = (node) => {
@@ -371,13 +358,12 @@
 
             const showScreen = (screen) => {
                 startScreen.classList.add('hidden');
-                preferenceScreen.classList.add('hidden');
                 gameScreen.classList.add('hidden');
                 guessScreen.classList.add('hidden');
                 resultScreen.classList.add('hidden');
                 loadingScreen.classList.add('hidden');
                 screen.classList.remove('hidden');
-                gameIntro.classList.toggle('hidden', [preferenceScreen, gameScreen, guessScreen, resultScreen].includes(screen));
+                gameIntro.classList.toggle('hidden', [gameScreen, guessScreen, resultScreen].includes(screen));
                 const showPool = activeVersion === 'v2' && currentNode
                     && [gameScreen, guessScreen, resultScreen].includes(screen);
                 poolCount.classList.toggle('hidden', !showPool);
@@ -477,48 +463,9 @@
 
             const startGame = () => {
                 activeVersion = gameVersion.value;
-                currentNode = null;
+                currentNode = decisionTree; // Start at the root of the tree
                 history = []; // Clear history for a new game
-                skipCheapCards = false;
                 backButton.disabled = true; // Disable back button at start
-                if (activeVersion === 'v2') {
-                    showScreen(preferenceScreen);
-                    return;
-                }
-                beginRound(false);
-            };
-
-            // Prune the saved tree without mutating it. Collapse one-sided questions
-            // so the round never asks about a branch containing no eligible cards.
-            const filterTreeByPrice = (node) => {
-                const eligible = name => {
-                    const price = cardMap[name]?.price_usd;
-                    return typeof price !== 'number' || !Number.isFinite(price) || price >= 1;
-                };
-                if (node.card_name) return eligible(node.card_name) ? node : null;
-                if (node.remainingPossibleCardNames) {
-                    const names = node.remainingPossibleCardNames.filter(eligible);
-                    if (!names.length) return null;
-                    return names.length === 1
-                        ? { card_name: names[0] }
-                        : { ...node, remainingPossibleCardNames: names };
-                }
-                const yes = filterTreeByPrice(node.yes);
-                const no = filterTreeByPrice(node.no);
-                if (!yes) return no;
-                if (!no) return yes;
-                return { ...node, yes, no };
-            };
-
-            const beginRound = (skipCheap) => {
-                const roundTree = skipCheap ? filterTreeByPrice(decisionTree) : decisionTree;
-                if (!roundTree) {
-                    showModal('No cards with an eligible price remain. Choose No to play with all cards.');
-                    return;
-                }
-                skipCheapCards = skipCheap;
-                currentNode = roundTree;
-                countCandidates(roundTree);
                 showScreen(gameScreen);
                 askQuestion();
             };
@@ -545,9 +492,7 @@
                 questionSubtitle.textContent = subtitle;
                 questionSubtitle.classList.toggle('hidden', !subtitle);
                 if (currentNode.phase === 'name') {
-                    namePhaseMessage.textContent = skipCheapCards
-                        ? 'I’ll use simple questions about the printed card name to finish.'
-                        : `The card-property questions narrowed this to ${currentNode.fallback_group_size} possible names. I’ll use simple questions about the printed card name to finish.`;
+                    namePhaseMessage.textContent = `The card-property questions narrowed this to ${currentNode.fallback_group_size} possible names. I’ll use simple questions about the printed card name to finish.`;
                     namePhaseNotice.classList.remove('hidden');
                 } else {
                     namePhaseNotice.classList.add('hidden');
@@ -685,8 +630,6 @@
             
             // --- Event Listeners ---
             startButton.addEventListener('click', startGame);
-            document.getElementById('preference-yes-button').addEventListener('click', () => beginRound(true));
-            document.getElementById('preference-no-button').addEventListener('click', () => beginRound(false));
             gameVersion.addEventListener('change', fetchDecisionTree);
             yesButton.addEventListener('click', () => handleAnswer(true));
             noButton.addEventListener('click', () => handleAnswer(false));

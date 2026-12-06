@@ -12,7 +12,7 @@ const tree = {
 };
 
 // Run the actual page script with a minimal DOM and deterministic game data.
-async function loadGame(data = tree, version = 'v2', cards = [], autoPreference = true) {
+async function loadGame(data = tree, version = 'v2') {
     const requestedAssets = [];
     function element(classes = '') {
         const classNames = new Set(classes.split(/\s+/));
@@ -49,7 +49,7 @@ async function loadGame(data = tree, version = 'v2', cards = [], autoPreference 
         },
         fetch: async url => {
             requestedAssets.push(url);
-            return { ok: true, json: async () => url.startsWith('decision-tree') ? data : cards };
+            return { ok: true, json: async () => url.startsWith('decision-tree') ? data : [] };
         },
         console: { log() {}, error: console.error },
     });
@@ -57,14 +57,7 @@ async function loadGame(data = tree, version = 'v2', cards = [], autoPreference 
     return {
         elements,
         requestedAssets,
-        click: id => {
-            elements[id].click();
-            // Existing routing tests play with all cards. Preference flow has
-            // dedicated tests below, which disable this convenience.
-            if (autoPreference && !elements['preference-screen'].classList.contains('hidden')) {
-                elements['preference-no-button'].click();
-            }
-        },
+        click: id => elements[id].click(),
         visible: id => !elements[id].classList.contains('hidden'),
         text: id => elements[id].textContent,
     };
@@ -251,84 +244,4 @@ test('V2 explains card color separately from color identity', async () => {
     assert.match(game.text('question-subtitle'), /Basic lands are colorless/);
     assert.match(game.text('question-subtitle'), /mana cost, a color indicator/);
     assert.match(game.text('question-subtitle'), /use the front face/);
-});
-
-const pricedCards = [
-    { name: 'Alpha', price_usd: 0.99 },
-    { name: 'Beta', price_usd: 1 },
-    { name: 'Gamma', price_usd: 12.5 },
-    { name: 'Delta', price_usd: null },
-];
-
-test('V2 asks an uncounted preference before any card question', async () => {
-    const game = await loadGame(tree, 'v2', pricedCards, false);
-    game.click('start-button');
-    assert.ok(game.visible('preference-screen'));
-    assert.ok(!game.visible('game-screen'));
-    assert.ok(!game.visible('pool-count'));
-    assert.ok(!game.visible('game-intro'));
-    game.click('preference-no-button');
-    assert.equal(game.text('question-text'), 'First question?');
-    assert.equal(game.text('pool-count'), '4 cards remaining');
-    assert.equal(game.elements['back-button'].disabled, true);
-    game.click('yes-button');
-    game.click('yes-button');
-    assert.equal(game.text('guess-count'), 'Total guesses: 3 (2 questions + final guess)');
-});
-
-test('skipping cheap cards keeps $1 and unknown prices, pruning empty branches', async () => {
-    const game = await loadGame(tree, 'v2', pricedCards, false);
-    game.click('start-button');
-    game.click('preference-yes-button');
-    assert.equal(game.text('pool-count'), '3 cards remaining');
-    game.click('yes-button');
-    assert.ok(game.visible('guess-screen'));
-    assert.equal(game.text('guess-text'), 'Beta');
-    assert.equal(game.text('pool-count'), '1 card remaining');
-    assert.equal(game.text('guess-count'), 'Total guesses: 2 (1 question + final guess)');
-    game.click('guess-back-button');
-    assert.equal(game.text('pool-count'), '3 cards remaining');
-    assert.equal(game.text('question-text'), 'First question?');
-    game.click('no-button');
-    assert.equal(game.text('pool-count'), '2 cards remaining');
-    assert.deepEqual(game.elements['possible-guesses-container'].children.map(button => button.textContent), ['Gamma', 'Delta']);
-});
-
-test('a new V2 round asks again and restores the original tree when choosing No', async () => {
-    const game = await loadGame(tree, 'v2', pricedCards, false);
-    game.click('start-button');
-    game.click('preference-yes-button');
-    game.click('restart-button');
-    assert.ok(game.visible('preference-screen'));
-    game.click('preference-no-button');
-    assert.equal(game.text('pool-count'), '4 cards remaining');
-    game.click('yes-button');
-    assert.equal(game.text('question-text'), 'Second question?');
-    game.click('yes-button');
-    assert.equal(game.text('guess-text'), 'Alpha');
-    game.click('correct-button');
-    game.click('play-again-button');
-    assert.ok(game.visible('preference-screen'));
-});
-
-test('an empty filtered pool keeps the preference open and offers all cards', async () => {
-    const game = await loadGame({ card_name: 'Alpha' }, 'v2', pricedCards, false);
-    game.click('start-button');
-    game.click('preference-yes-button');
-    assert.ok(game.visible('preference-screen'));
-    assert.ok(game.visible('modal'));
-    game.click('modal-close-button');
-    game.click('preference-no-button');
-    assert.equal(game.text('guess-text'), 'Alpha');
-    assert.equal(game.text('guess-count'), 'Total guesses: 1 (0 questions + final guess)');
-});
-
-test('V1 never asks or applies the price preference', async () => {
-    const game = await loadGame(tree, 'v1', pricedCards, false);
-    game.click('start-button');
-    assert.ok(!game.visible('preference-screen'));
-    assert.ok(game.visible('game-screen'));
-    game.click('yes-button');
-    game.click('yes-button');
-    assert.equal(game.text('guess-text'), 'Alpha');
 });
