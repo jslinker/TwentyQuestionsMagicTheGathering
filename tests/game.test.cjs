@@ -213,6 +213,31 @@ test('pool-specific keyword and type combinations explain how to answer', async 
     }
 });
 
+test('starts-with tiebreakers explain explicit prefixes and capitalization', async () => {
+    const game = await loadGame({
+        question: 'Does its name start with “B” or “C”?', phase: 'name',
+        fallback_group_size: 2, name_test: {kind: 'starts_with', prefixes: ['b', 'c']},
+        yes: {card_name: 'Beta'}, no: {card_name: 'Delta'},
+    });
+    game.click('start-button');
+    assert.match(game.text('question-subtitle'), /Ignore capitalization/);
+    assert.match(game.text('question-subtitle'), /any one/);
+    assert.ok(game.visible('name-phase-notice'));
+});
+
+test('combined name tiebreakers explain and and inclusive or', async () => {
+    for (const mode of ['and', 'or']) {
+        const game = await loadGame({
+            question: `Does its name contain exactly 2 words ${mode} contain an apostrophe?`,
+            phase: 'name', fallback_group_size: 2,
+            yes: {card_name: 'Alpha'}, no: {card_name: 'Beta'},
+        });
+        game.click('start-button');
+        assert.match(game.text('question-subtitle'), /both must be true/);
+        assert.match(game.text('question-subtitle'), /at least one.*including when both/);
+    }
+});
+
 test('all color identity questions get V2 guidance', async () => {
     const packagedTree = JSON.parse(readFileSync(require('node:path').join(__dirname, '../decision-tree.json'), 'utf8'));
     const questions = new Set();

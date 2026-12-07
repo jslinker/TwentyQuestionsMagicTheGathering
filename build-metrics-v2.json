@@ -6,8 +6,8 @@
   "ambiguous_records": 0,
   "largest_leaf": 1,
   "minimum_depth": 10,
-  "maximum_depth": 30,
-  "average_depth": 15.5533,
+  "maximum_depth": 31,
+  "average_depth": 15.5558,
   "median_depth": 15,
   "p90_depth": 17,
   "leaf_sizes": {

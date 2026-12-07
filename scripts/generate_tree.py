@@ -4,8 +4,9 @@ import math
 import re
 import statistics
 from collections import Counter
+from itertools import combinations
 from pathlib import Path
-from question_combinations import make_combination_questions, ManaValueGroups, evaluate_card_test
+from question_combinations import make_combination_questions, ManaValueGroups, evaluate_card_test, joined
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CARD_DATA_FILE = ROOT / "data" / "card-data.json"
@@ -533,6 +534,12 @@ def name_word_count(name):
 
 def evaluate_name_test(name, test):
     kind = test.get("kind")
+    if kind == "combination":
+        mode, tests = test["mode"], test["tests"]
+        if mode not in ("and", "or") or len(tests) != 2:
+            raise ValueError(f"Invalid name combination: {test}")
+        answers = [evaluate_name_test(name, part) for part in tests]
+        return all(answers) if mode == "and" else any(answers)
     if kind == "word_count":
         return name_word_count(name) == test["value"]
     if kind == "apostrophe":
@@ -543,7 +550,33 @@ def evaluate_name_test(name, test):
         return name[:1].casefold() in "aeiou"
     if kind == "alphabet_before":
         return name.casefold() < test["pivot"].casefold()
+    if kind == "starts_with":
+        return name.casefold().startswith(tuple(prefix.casefold() for prefix in test["prefixes"]))
     raise ValueError(f"Unknown generated name test: {test}")
+
+
+def name_prefix_test(names):
+    """Balance groups at the first differing character of the remaining names."""
+    folded = [name.casefold() for name in names]
+    shortest = min(map(len, folded))
+    common = 0
+    while common < shortest and len({name[common] for name in folded}) == 1:
+        common += 1
+    # A name ending at the common prefix stays on the No branch: testing that
+    # shorter prefix would also match every longer name.
+    groups = Counter(name[:common + 1] for name in folded if len(name) > common)
+    choices = {0: ()}
+    for prefix, count in sorted(groups.items()):
+        for size, prefixes in list(choices.items()):
+            choices.setdefault(size + count, prefixes + (prefix,))
+    sizes = [size for size in choices if 0 < size < len(names)]
+    if not sizes:
+        raise ValueError(f"Names cannot be distinguished by prefixes: {names}")
+    size = min(sizes, key=lambda size: (abs(len(names) - 2 * size), size))
+    prefixes = list(choices[size])
+    labels = [f"“{next(name[:common + 1] for name in names if name.casefold().startswith(prefix))}”"
+              for prefix in prefixes]
+    return {"kind": "starts_with", "prefixes": prefixes}, f"Does its name start with {joined(labels)}?"
 
 
 def expand_name_fallbacks(tree):
@@ -579,6 +612,21 @@ def expand_name_fallbacks(tree):
             if key not in used_tests:
                 candidates.append((key, {"kind": kind}, question))
 
+        # Pair only varying atomic tests; constant conditions add no information.
+        # Singles stay first so equally good splits keep the simpler wording.
+        atoms = [candidate for candidate in candidates
+                 if len({evaluate_name_test(name, candidate[1]) for name in names}) > 1]
+        for (left_key, left_test, left_text), (right_key, right_test, right_text) in combinations(atoms, 2):
+            for mode in ("and", "or"):
+                key = ("combination", mode, left_key, right_key)
+                if key in used_tests:
+                    continue
+                test = {"kind": "combination", "mode": mode, "tests": [left_test, right_test]}
+                left_clause = left_text.removeprefix("Does its name ").removesuffix("?")
+                right_clause = right_text.removeprefix("Does its name ").removesuffix("?")
+                question = f"Does its name {left_clause} {mode} {right_clause}?"
+                candidates.append((key, test, question))
+
         best = None
         for key, test, question in candidates:
             yes_names = [name for name in names if evaluate_name_test(name, test)]
@@ -586,14 +634,12 @@ def expand_name_fallbacks(tree):
             if balance and (best is None or balance > best[0]):
                 best = (balance, key, test, question, yes_names)
 
-        # Prefer a natural word/name-shape question when neither branch is tiny.
-        if best is not None and best[0] >= max(1, math.ceil(len(names) * 0.3)):
+        # Prefix questions are a last resort, after every useful name-shape test.
+        if best is not None:
             _, key, test, question, yes_names = best
             next_used = used_tests | {key}
         else:
-            pivot = names[len(names) // 2]
-            test = {"kind": "alphabet_before", "pivot": pivot}
-            question = f"Ignoring capitalization, does its name come alphabetically before “{pivot}”?"
+            test, question = name_prefix_test(names)
             yes_names = [name for name in names if evaluate_name_test(name, test)]
             next_used = used_tests
 

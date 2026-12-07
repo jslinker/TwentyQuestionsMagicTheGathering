@@ -1,11 +1,11 @@
 {
-  "built_at": "2026-12-07T00:29:48.843900Z",
+  "built_at": "2026-12-07T01:34:44.196797Z",
   "tag_snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
   "inputs": {
     "card_data_sha256": "4b54c0c310fb692e0499e1bd328ff557cb03db8cd5c3c5e5a522c9ffb365045b",
     "oracle_tags_sha256": "ea0dfbfc60850179dd7ac468b7b4da7764b995192c6f2a5161c9287337bc487c",
     "semantic_questions_sha256": "70233123ff114853b4adfdebcef7952a690a829cdfaa8fcde91366f03283fc35",
-    "generator_sha256": "99a8c0379574d225a05ecf52f7870e2d630cc1862ebf2b717f3052d6474a3228",
+    "generator_sha256": "fe0d12ba30492e7c23eab70978fec97f77c7e69c6d282a1df686ab78c09d5612",
     "question_combinations_sha256": "1842252b96b44e34b100a257d69b313513ea0c0d49ba0615685256d58267be3c",
     "local_optimizer_sha256": "04096689c93ffcda5364e447e0737be4ae08a0cba1b59145532fca84b1a24fca"
   },
@@ -17,8 +17,8 @@
     "ambiguous_records": 0,
     "largest_leaf": 1,
     "minimum_depth": 10,
-    "maximum_depth": 30,
-    "average_depth": 15.5533,
+    "maximum_depth": 31,
+    "average_depth": 15.5558,
     "median_depth": 15,
     "p90_depth": 17,
     "leaf_sizes": {

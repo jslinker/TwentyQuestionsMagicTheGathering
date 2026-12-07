@@ -62,6 +62,16 @@ A static yes/no game that guesses a Magic: The Gathering card. The decision tree
 
 The game asks card-property and semantic questions first. If those questions leave multiple candidates, the UI announces a **Name tiebreaker** phase and finishes with deterministic questions about the printed card name.
 
+Name tiebreakers prefer word count, apostrophes, hyphens, and a starting vowel.
+V2 also considers pairs of those conditions joined by “and” or “or,” using
+a combination only when it splits the remaining names better than any single
+condition. “And” requires both conditions; “or” accepts either or both.
+Only when none of those can split the remaining names does V2 ask “Does its
+name start with …?” using one or more explicit prefixes. Shared openings use
+longer prefixes, and capitalization is ignored. To rebuild only V2's name
+tiebreakers while retaining the existing card-property branches, run
+`python3 scripts/rebuild_name_tiebreakers.py`.
+
 ## Requirements
 
 - Python 3.10 or newer

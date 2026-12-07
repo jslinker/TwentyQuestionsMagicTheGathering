@@ -502,6 +502,12 @@
             };
             const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green). ‘And’ requires every listed color; ‘or’ requires at least one. Other colors may also be present.';
             const manaAndActivationSubtitle = (question) => {
+                if (question.startsWith('Does its name start with ')) {
+                    return 'Use the beginning of the full English card name. Ignore capitalization. Answer Yes if it starts with any one of the quoted letters or prefixes.';
+                }
+                if (question.startsWith('Does its name ') && / (and|or) /.test(question)) {
+                    return 'Check both conditions against the full English card name. “And” means both must be true. “Or” means at least one must be true, including when both are true. For word counts, include both names on split or two-faced cards; apostrophes keep a word together, while hyphens separate words.';
+                }
                 const checkWrittenAbilities = ' Check every face, including reminder text and abilities given to other cards.';
                 if (question.startsWith('Does it have all of these ') || question.startsWith('Does it have at least one of these ')) {
                     const property = question.includes('keywords:')
