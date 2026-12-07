@@ -145,6 +145,22 @@ Both downloaders use the system `curl` executable by default. This avoids the Py
 
 ### Improving the saved V2 tree
 
+V2 includes generated flavor transitions between questions. After a pool crosses
+10,000, 1,000, 100, 10, or 3 remaining card records, the engine can add a
+confidence beat. Entering a question whose smaller answer contains under 20%
+of the pool can add a hesitation beat; entering name tiebreakers can add a
+name-focused beat. Milestones take precedence, with at least three answers
+between beats so long routes stay quick. These are descriptive heuristics for
+the chosen tree's splits, not a claim that a question is mathematically optimal.
+
+`annotate_flavor()` in `scripts/generate_tree.py` clears and regenerates each
+node's incoming `flavor` metadata after the final tree shape is known, in both
+fresh builds and local improvements. Edit its copy, thresholds, or spacing to
+change the pacing. The browser displays the generated text for about 2
+seconds with a fade/slide transition, honors reduced-motion preferences, and
+cancels pending transitions on Back or Restart. Flavor never adds to the guess
+count. V1 keeps its original pacing.
+
 Run `python3 scripts/pipeline.py improve` to improve and package the current
 V2 tree. This is a separate local optimizer; it does not read, restart, or
 modify the exhaustive-search experiment. It uses the full current V2 question

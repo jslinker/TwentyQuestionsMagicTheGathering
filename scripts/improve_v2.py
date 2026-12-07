@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from generate_tree import (ROOT, build_question_masks, calculate_tree_metrics,
+from generate_tree import (annotate_flavor, ROOT, build_question_masks, calculate_tree_metrics,
                            evaluate_name_test, expand_name_fallbacks,
                            load_semantic_questions, make_questions,
                            normal_deck_card_exclusion, validate_card_routes, validate_tree)
@@ -231,6 +231,7 @@ def main():
                                       'exact_limit': args.exact_limit, 'max_pool': args.max_pool,
                                       'regions': args.regions, 'passes': args.passes,
                                       'accepted': accepted})
+    annotate_flavor(tree)
     for path, value in ((args.output, tree), (args.metrics_output, metrics)):
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix('.tmp')

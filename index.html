@@ -34,6 +34,29 @@
             background-position: center;
             background-attachment: fixed;
         }
+        @keyframes flavor-arrive {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes flavor-leave {
+            to { opacity: 0; transform: translateY(-8px); }
+        }
+        #flavor-transition {
+            min-height: 180px;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 12px;
+            color: #c7d2fe;
+            font-size: clamp(1.4rem, 4vw, 1.8rem);
+            font-style: italic;
+        }
+        #flavor-transition:not(.hidden) { display: flex; }
+        #flavor-text { animation: flavor-arrive 260ms ease-out both; }
+        #flavor-transition.leaving #flavor-text { animation: flavor-leave 220ms ease-in both; }
+        .question-arriving { animation: flavor-arrive 240ms ease-out both; }
+        @media (prefers-reduced-motion: reduce) {
+            #flavor-text, #flavor-transition.leaving #flavor-text, .question-arriving { animation: none; }
+        }
         .card-container {
             background-color: rgba(31, 41, 55, 0.95); /* Semi-transparent dark background */
             backdrop-filter: blur(8px);
@@ -185,6 +208,9 @@
 
         <!-- Game Screen -->
         <div id="game-screen" class="hidden">
+            <div id="flavor-transition" class="hidden" role="status" aria-live="polite" aria-atomic="true">
+                <p id="flavor-text"></p>
+            </div>
             <div id="name-phase-notice" class="hidden mb-5 rounded-xl border border-amber-500/60 bg-amber-950/80 p-4 text-left">
                 <p class="font-bold text-amber-300">Name tiebreaker</p>
                 <p id="name-phase-message" class="mt-1 text-sm text-amber-100"></p>
@@ -287,6 +313,24 @@
             const resultCount = document.getElementById('result-count');
             const guessBackButton = document.getElementById('guess-back-button');
             const resultBackButton = document.getElementById('result-back-button');
+            const questionArea = document.getElementById('question-area');
+            const flavorTransition = document.getElementById('flavor-transition');
+            const flavorText = document.getElementById('flavor-text');
+            let flavorTimer = null;
+            let transitioning = false;
+
+            const cancelFlavor = () => {
+                if (flavorTimer !== null) clearTimeout(flavorTimer);
+                flavorTimer = null;
+                transitioning = false;
+                flavorTransition.classList.add('hidden');
+                flavorTransition.classList.remove('leaving');
+                flavorText.textContent = '';
+                questionArea.classList.remove('hidden');
+                questionArea.classList.remove('question-arriving');
+                yesButton.disabled = false;
+                noButton.disabled = false;
+            };
             const questionText = document.getElementById('question-text');
             const questionSubtitle = document.getElementById('question-subtitle');
             const poolCount = document.getElementById('pool-count');
@@ -449,6 +493,7 @@
             };
 
             const fetchDecisionTree = async () => {
+                cancelFlavor();
                 showScreen(loadingScreen);
                 startButton.disabled = true;
                 loadingMessage.textContent = "Loading game data...";
@@ -520,6 +565,7 @@
             };
 
             const startGame = () => {
+                cancelFlavor();
                 activeVersion = gameVersion.value;
                 currentNode = decisionTree; // Start at the root of the tree
                 history = []; // Clear history for a new game
@@ -561,6 +607,7 @@
             };
 
             const handleAnswer = (isYes) => {
+                if (transitioning) return;
                 if (!currentNode) {
                     showModal("Game error: No current question. Restarting game.");
                     startGame();
@@ -577,7 +624,28 @@
                 }
                 
                 showScreen(gameScreen);
-                askQuestion(); // Ask the next question based on the new current node
+                const beat = activeVersion === 'v2' && currentNode?.flavor;
+                if (!beat?.text) {
+                    askQuestion();
+                    return;
+                }
+                transitioning = true;
+                yesButton.disabled = true;
+                noButton.disabled = true;
+                questionArea.classList.add('hidden');
+                questionArea.classList.remove('question-arriving');
+                namePhaseNotice.classList.add('hidden');
+                flavorText.textContent = beat.text;
+                flavorTransition.classList.remove('hidden');
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                flavorTimer = setTimeout(() => {
+                    flavorTransition.classList.add('leaving');
+                    flavorTimer = setTimeout(() => {
+                        cancelFlavor();
+                        askQuestion();
+                        if (!reducedMotion) questionArea.classList.add('question-arriving');
+                    }, reducedMotion ? 0 : 220);
+                }, reducedMotion ? 1400 : 1750);
             };
 
             const handleSpecificCardChosen = (chosenCardName) => {
@@ -674,6 +742,7 @@
             };
 
             const goBack = () => {
+                cancelFlavor();
                 if (history.length > 0) {
                     currentNode = history.pop();
                     showScreen(gameScreen);

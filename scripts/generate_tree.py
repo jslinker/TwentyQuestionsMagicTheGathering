@@ -675,6 +675,64 @@ def validate_card_routes(cards, tree, questions):
         raise ValueError(f"Route validation failed ({len(failures)}): {'; '.join(failures[:5])}")
 
 
+def annotate_flavor(tree):
+    """Regenerate incoming transition beats from the final tree, without changing routes.
+
+    Counts use represented records, just like the browser's remaining-card counter.
+    A weak split means its smaller answer holds less than 20% of the pool.
+    Keep at least three answers between beats; a jump across multiple milestones
+    gets only the smallest (most specific) milestone.
+    """
+    counts = {}
+
+    def count(node):
+        node.pop("flavor", None)  # Optimized/reused subtrees must lose stale beats.
+        if "card_name" in node:
+            size = node.get("record_count", 1)
+        elif "remainingPossibleCardNames" in node:
+            size = len(node["remainingPossibleCardNames"])
+        else:
+            size = count(node["yes"]) + count(node["no"])
+        counts[id(node)] = size
+        return size
+
+    count(tree)
+    milestones = (
+        (10000, "The possibilities are starting to fall away."),
+        (1000, "I'm getting a feel for your card."),
+        (100, "Now we're getting somewhere."),
+        (10, "I think I've got you."),
+        (3, "Just a few possibilities. Let me think..."),
+    )
+
+    def walk(node, parent=None, depth=0, last_beat=-3):
+        size = counts[id(node)]
+        beat = None
+        if parent is not None and depth - last_beat >= 3:
+            crossed = [(limit, text) for limit, text in milestones
+                       if size <= limit < counts[id(parent)]]
+            if crossed:
+                limit, text = crossed[-1]
+                beat = {"kind": "milestone", "text": text, "threshold": limit}
+            elif node.get("phase") == "name" and parent.get("phase") != "name":
+                beat = {"kind": "name", "text": "Oh, this is hard. Let me try the name..."}
+            elif "question" in node and size > 4:
+                share = min(counts[id(node["yes"])], counts[id(node["no"])]) / size
+                parent_share = min(counts[id(parent["yes"])], counts[id(parent["no"])]) / counts[id(parent)]
+                if share < 0.2 and parent_share >= 0.2:
+                    beat = {"kind": "difficult", "text": "Oh, this is hard. You're keeping me guessing.",
+                            "smaller_answer_share": round(share, 4)}
+            if beat:
+                node["flavor"] = beat
+                last_beat = depth
+        if "question" in node:
+            walk(node["yes"], node, depth + 1, last_beat)
+            walk(node["no"], node, depth + 1, last_beat)
+
+    walk(tree)
+    return tree
+
+
 def calculate_tree_metrics(tree):
     depths = []
     leaf_sizes = Counter()
@@ -771,6 +829,8 @@ def main():
         "name_fallback": name_fallback_statistics,
     })
 
+    if args.version == "v2":
+        annotate_flavor(tree)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as file:
         json.dump(tree, file, separators=(",", ":"))

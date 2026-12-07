@@ -1,13 +1,13 @@
 {
-  "built_at": "2026-12-06T23:20:38.018963Z",
+  "built_at": "2026-12-07T00:09:30.812890Z",
   "tag_snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
   "inputs": {
     "card_data_sha256": "4b54c0c310fb692e0499e1bd328ff557cb03db8cd5c3c5e5a522c9ffb365045b",
     "oracle_tags_sha256": "ea0dfbfc60850179dd7ac468b7b4da7764b995192c6f2a5161c9287337bc487c",
     "semantic_questions_sha256": "127ccfb3003a21d840ebe5d0cade2c64afee2bce0dc26096beafbaa866c10ae4",
-    "generator_sha256": "4ab04bcfa5a129c7a6815806c037c1604f2e8a5f733f30439b249922480f9984",
+    "generator_sha256": "99a8c0379574d225a05ecf52f7870e2d630cc1862ebf2b717f3052d6474a3228",
     "question_combinations_sha256": "83736406a869b2b299d1836483295584a5a9d5e55db5a0ceeaffaff1ac8eec74",
-    "local_optimizer_sha256": "4f936351b089f215f6c042f8a786d7aa93fc2f320155d95873329fbd7c9aaf11"
+    "local_optimizer_sha256": "04096689c93ffcda5364e447e0737be4ae08a0cba1b59145532fca84b1a24fca"
   },
   "tree_metrics": {
     "represented_records": 34919,

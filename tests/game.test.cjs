@@ -12,8 +12,10 @@ const tree = {
 };
 
 // Run the actual page script with a minimal DOM and deterministic game data.
-async function loadGame(data = tree, version = 'v2') {
+async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     const requestedAssets = [];
+    const timers = new Map();
+    let timerId = 0;
     function element(classes = '') {
         const classNames = new Set(classes.split(/\s+/));
         const listeners = {};
@@ -52,10 +54,20 @@ async function loadGame(data = tree, version = 'v2') {
             return { ok: true, json: async () => url.startsWith('decision-tree') ? data : [] };
         },
         console: { log() {}, error: console.error },
+        window: { matchMedia: () => ({ matches: reducedMotion }) },
+        setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
+        clearTimeout: id => timers.delete(id),
     });
     await new Promise(resolve => setImmediate(resolve));
     return {
         elements,
+        flushTimers() {
+            while (timers.size) {
+                const [id, callback] = timers.entries().next().value;
+                timers.delete(id);
+                callback();
+            }
+        },
         requestedAssets,
         click: id => elements[id].click(),
         visible: id => !elements[id].classList.contains('hidden'),
@@ -307,4 +319,76 @@ test('V2 explains card color separately from color identity', async () => {
     assert.match(game.text('question-subtitle'), /Basic lands are colorless/);
     assert.match(game.text('question-subtitle'), /mana cost, a color indicator/);
     assert.match(game.text('question-subtitle'), /use the front face/);
+});
+
+const flavoredTree = () => ({
+    ...tree,
+    yes: { ...tree.yes, flavor: { kind: 'difficult', text: 'Oh, this is hard.' } },
+    no: { ...tree.no, flavor: { kind: 'milestone', text: "I think I've got you." } },
+});
+
+test('generated flavor pauses answers, then reveals the next question or final guess', async () => {
+    const game = await loadGame(flavoredTree());
+    game.click('start-button');
+    game.click('yes-button');
+    assert.ok(game.visible('flavor-transition'));
+    assert.ok(!game.visible('question-area'));
+    assert.equal(game.text('flavor-text'), 'Oh, this is hard.');
+    assert.ok(game.elements['yes-button'].disabled);
+    assert.ok(game.elements['no-button'].disabled);
+    game.flushTimers();
+    assert.ok(!game.visible('flavor-transition'));
+    assert.ok(game.visible('question-area'));
+    assert.equal(game.text('question-text'), 'Second question?');
+    game.click('back-button');
+    game.click('no-button');
+    game.flushTimers();
+    assert.ok(game.visible('guess-screen'));
+    assert.equal(game.text('guess-count'), 'Total guesses: 2 (1 question + final guess)');
+});
+
+for (const action of ['back-button', 'restart-button']) {
+    test(`${action} cancels a pending flavor transition`, async () => {
+        const game = await loadGame(flavoredTree());
+        game.click('start-button');
+        game.click('yes-button');
+        game.click(action);
+        game.flushTimers();
+        assert.ok(!game.visible('flavor-transition'));
+        assert.ok(game.visible('question-area'));
+        assert.equal(game.text('question-text'), 'First question?');
+        assert.equal(game.elements['back-button'].disabled, true);
+        assert.equal(game.elements['yes-button'].disabled, false);
+    });
+}
+
+test('V1 ignores generated V2 flavor metadata', async () => {
+    const game = await loadGame(flavoredTree(), 'v1');
+    game.click('start-button');
+    game.click('yes-button');
+    assert.ok(!game.visible('flavor-transition'));
+    assert.equal(game.text('question-text'), 'Second question?');
+});
+
+test('reduced motion shows the beat without animating the arriving question', async () => {
+    const game = await loadGame(flavoredTree(), 'v2', true);
+    game.click('start-button');
+    game.click('yes-button');
+    assert.equal(game.text('flavor-text'), 'Oh, this is hard.');
+    game.flushTimers();
+    assert.equal(game.text('question-text'), 'Second question?');
+    assert.ok(!game.elements['question-area'].classList.contains('question-arriving'));
+});
+
+test('changing versions cancels the pending transition', async () => {
+    const game = await loadGame(flavoredTree());
+    game.click('start-button');
+    game.click('yes-button');
+    game.elements['game-version'].value = 'v1';
+    await game.elements['game-version'].change();
+    game.flushTimers();
+    assert.ok(game.visible('start-screen'));
+    assert.ok(!game.visible('flavor-transition'));
+    game.click('start-button');
+    assert.equal(game.text('question-text'), 'First question?');
 });
