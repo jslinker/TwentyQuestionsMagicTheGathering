@@ -198,6 +198,165 @@ two through five colors (52 questions). “And” requires all listed colors;
 “or” requires at least one. Both allow additional colors and use the card's
 full color identity across all faces, independently of its mana-cost colors.
 
+### Exhaustive tree search
+
+V2's question pool includes odd/even mana values, every pair of values in the
+dataset, and every nonempty color group in mana costs: all listed colors,
+at least one listed color, or exactly the listed colors. Hybrid symbols count
+both colors; colors on different faces are checked separately. Fractional
+mana values are neither odd nor even.
+
+Larger mana-value groups are represented as a family, not thousands of stored
+functions. Every nonempty proper subset of the observed values is available.
+The current dataset has 19 values, including 0.5 and 1,000,000. That gives
+262,143 distinct yes/no partitions after removing complementary duplicates.
+An ordinary build generates a greedy baseline using this full family. The
+exhaustive search below compares complete trees instead.
+
+Run from the project directory:
+
+```sh
+python3 scripts/exhaustive_search.py run --workers 10 \
+  --checkpoint ../decision-tree-analysis/exhaustive-search
+```
+
+The default worker count is the machine's logical CPU count. Workers are
+processes so Python's GIL does not restrict the search to one core. A
+`--executor threads` option is also supported and produces the same completed
+result, though processes are preferable for this CPU work. No agent, API,
+network access, or per-run human evaluation is needed.
+
+The script compiles card tests into integer masks once. It enumerates every
+distinct allowed root split and searches the possible child trees, keeping a
+Pareto frontier of maximum depth and total depth. Total depth is an integer;
+dividing it by the record count gives average depth. A taller child tree can
+be retained when it has a lower total depth, so a locally shorter tree is not
+mistaken for the best global result.
+
+Early exits use proven lower bounds: the minimum binary-identification height
+and the unrestricted weighted Huffman path cost. A branch is pruned only when
+it cannot improve either objective. These bounds also apply partway through
+a candidate tree. Equivalent partitions, complementary answers, and dominated
+configurations are skipped without losing an improving result. The existing
+property-first/name-tiebreaker policy is retained; name-phase costs are
+included in the scores.
+
+Stable input ordering, integer scores, and fixed tie-breaking make completed
+results deterministic across worker counts and execution modes. Scheduling
+can change progress timing and how much redundant work is pruned, but not the
+completed result. There is no beam width, random sample, or default job/time
+cutoff. `--max-root-jobs N` is an optional smoke-test limit and never reports
+an unfinished search as complete.
+
+Check progress without an agent:
+
+```sh
+python3 scripts/exhaustive_search.py status \
+  --checkpoint ../decision-tree-analysis/exhaustive-search
+```
+
+Interrupt with Control-C, then resume using the original `run` command.
+Completed roots and batches of exact subtree results are saved. Each worker
+has its own SQLite WAL cache, avoiding a shared write lock in the hot path.
+Worker heartbeat files expose ongoing work even before a root is finished.
+Input and code hashes prevent resuming proof states against changed inputs.
+
+All checkpoints and candidate trees default to a directory outside this
+repository. Candidates are saved only after every card route is validated.
+The status file contains the nondominated candidate paths and their scores;
+the search does not overwrite the published game bundle. Exhaustive search is
+exponential: `exhaustive_search_complete` becomes true only after all roots
+are solved or safely pruned. Until then, results are incumbents, not a claim
+of global optimality.
+
+#### Profiling search performance
+
+Replay selected prepared roots with function-level CPU profiling and measured
+cache hits, misses, and evictions:
+
+```sh
+python3 scripts/profile_tree_search.py run --workers 2 --roots 0,1 --seconds 60 \
+  --checkpoint ../decision-tree-analysis/exhaustive-search
+```
+
+This reads the prepared masks without scanning the card database again. It
+does not modify the search implementation, proof checkpoint, or running
+workers. Source hashes must match the prepared model. Diagnostic replays use
+separate, initially empty caches and output directories outside the repository.
+Choose roots explicitly to compare the same workloads between experiments;
+`--cache-entries` allows cache-size comparisons. Add `--warmup greedy` to build
+the first greedy subtree before starting the profiling window, separating
+startup from ongoing search. Warmup durations and work are reported separately.
+
+Each worker writes `cpu.pstats` (readable with Python's `pstats` module) and
+`profile.json`, refreshed at work heartbeats approximately every ten seconds.
+The aggregate `report.txt` and `report.json` rank functions by exclusive and
+cumulative CPU time, expose call counts, summarize cache behavior, and include
+the existing pruning/work counters. Candidate scan starts and cache lookups
+are also grouped by remaining subset size. Exclusive times can be added; cumulative
+times overlap. CPU timers exclude scheduling waits; wall time includes other
+processes competing for the machine. Profiling adds overhead, so use the
+relative costs to identify candidates for an unprofiled benchmark.
+
+`--seconds` limits each diagnostic replay, including long initial greedy
+construction. `--max-states N --seconds 0` instead stops at a deterministic
+work-count boundary (checked every 1,024 new states). Neither limit changes
+the exhaustive proof run or labels a partial search complete. Snapshots and
+memo files are retained after a diagnostic limit; aggregate saved snapshots
+again with:
+
+```sh
+python3 scripts/profile_tree_search.py report --output /path/to/performance-run
+```
+
+#### Testing whether greedy splits create difficult descendants
+
+Run complete counterfactual rollouts on five disjoint troublesome regions of
+50–300 cards, ranked by published maximum depth, name-question exposure, and
+average depth:
+
+```sh
+python3 scripts/counterfactual_search.py \
+  --output ../decision-tree-analysis/counterfactual-run
+```
+
+The first region is benchmarked before dispatching the others to worker
+processes. Every distinct local first-question partition is evaluated,
+including all applicable mana-value groups. Descendants use the same greedy
+policy and fixed name fallback. Constant and equivalent questions are removed
+at the region boundary, bitsets are compressed to local card positions, and
+a C++17 selector performs repeated split comparisons. Greedy scans stop at the
+best possible balance; the first question still wins ties. The standard
+Python implementation is independently run for each region and must produce
+the identical baseline tree. `clang++` is required; compiled libraries are
+cached outside the repository. No agent, network access, or per-run judgment
+is involved.
+
+Add `--exact-leaf-records 8` to solve small remaining groups exactly, choosing
+the Pareto solution with the lowest total depth and then maximum depth. That
+same completion policy applies to the greedy baseline and every alternative.
+This searches one changed first decision, with exact completion only below
+the selected threshold; it is not an exhaustive search of each large region.
+`--paths YNN,NNY` selects particular nonoverlapping published paths within the
+size bounds. `--regions`, `--min-records`, `--max-records`, and `--workers`
+control the experiment scope. A fresh output directory is required.
+
+Outputs include all alternative scores, validated regional trees, an optional
+combined candidate tree, machine-readable provenance, and `viewer.html` with
+the ancestor questions, comparisons, card images, and embedded Oracle text.
+Each proposed combined candidate is checked against every included card.
+The published game is not replaced. Comparisons distinguish the existing
+published subtree from a fresh greedy tree using the expanded question pool;
+only improvement over the latter is evidence of a shortsighted greedy choice.
+A flagged witness uses a strictly less balanced first question and improves
+at least one depth objective without worsening the other.
+
+The viewer also lists groups that answer every property question identically.
+Reordering the current questions cannot separate those groups. They require
+new distinguishing questions to avoid the name phase. Name-record counts in
+this report mean records asked at least one name question, excluding duplicate
+records of a single name that need no name question.
+
 ### Data-backed questions and pool-specific combinations
 
 The semantic configuration adds 50 questions from existing Oracle tags for

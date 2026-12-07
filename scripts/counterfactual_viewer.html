@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Question counterfactuals</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111720;color:#e9edf5;font:16px/1.5 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:28px}h1,h2,h3{line-height:1.2}h1{margin-top:0}p{max-width:90ch}.muted{color:#aebaca}select,input{background:#1e2939;color:inherit;padding:10px;border:1px solid #53647c;border-radius:6px;max-width:100%}select{width:100%}section{background:#182130;border:1px solid #35445a;border-radius:12px;padding:20px;margin:20px 0}.scroll{overflow:auto;max-height:500px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #35445a}th{position:sticky;top:0;background:#202c3e}td:first-child{min-width:230px}.good{color:#8de8b6}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}.card{background:#182130;border:1px solid #35445a;border-radius:12px;padding:16px;overflow:hidden}.card img{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:12px}.oracle{white-space:pre-wrap;font-size:14px}.card h3{font-size:17px;margin:8px 0}a{color:#9dc7ff}summary{cursor:pointer;font-weight:600}ol{padding-left:24px}.notice{padding:12px;background:#23364a;border-left:3px solid #81bfff}
+</style>
+<main>
+<h1>Question counterfactuals</h1>
+<p class="muted">Every distinct first-question split in selected troublesome regions, followed by completed trees. The same question pool and completion policy are used on both sides of each comparison. These experiments do not prove global optimality.</p>
+<p id="global"></p>
+<label for="region">Choose a region</label><select id="region"></select>
+<div id="detail"></div>
+<h2>Cards in this region</h2>
+<p class="muted">Images load from Scryfall when online. Oracle text and the analysis are embedded in this file.</p>
+<input id="filter" aria-label="Filter cards" placeholder="Filter name or Oracle text">
+<p id="card-count" class="muted"></p><div id="cards" class="cards"></div>
+</main>
+<script id="data" type="application/json">__EXPERIMENT_DATA__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+function el(tag,text,parent,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;if(parent)parent.append(node);return node;}
+const fmt=x=>x.toFixed(4);
+const before=data.report.whole_tree_before,after=data.report.whole_tree_after;
+$('global').textContent=`Whole tree: average ${fmt(before.average)} → ${fmt(after.average)}; maximum ${before.height} → ${after.height}. All ${data.report.all_card_routes_validated.toLocaleString()} card routes validated. Candidate trees are saved separately from the published game.`;
+data.regions.forEach((region,i)=>{const r=region.result;const option=el('option',`${i+1}. ${r.path} · ${r.records} cards · ${r.alternatives_evaluated} alternatives`,$('region'));option.value=i;});
+function table(parent,headers,rows){const wrap=el('div',undefined,parent,'scroll');const t=el('table',undefined,wrap);const head=el('tr',undefined,el('thead',undefined,t));headers.forEach(h=>el('th',h,head));const body=el('tbody',undefined,t);for(const values of rows){const tr=el('tr',undefined,body);values.forEach(v=>el('td',String(v),tr));}return t;}
+function show(){
+ const region=data.regions[Number($('region').value)],r=region.result,b=r.baseline_greedy,a=r.best_average;
+ const root=$('detail');root.replaceChildren();
+ const summary=el('section',undefined,root);el('h2',`Region ${r.path}`,summary);
+ el('p',`${r.alternatives_evaluated} alternative splits completed in ${r.elapsed_seconds.toFixed(3)} seconds. Native and Python reference trees matched. Exact completion threshold: ${r.exact_leaf_records||0} records (0 = pure greedy).`,summary);
+ table(summary,['Tree','First question','Yes / no','Average remaining questions','Maximum','Records asked name questions'],[
+ ['Published subtree',r.question,'—',fmt(r.published_total/r.records),r.published_height,r.published_name_records],
+ ['Same-pool greedy',b.question,`${b.yes} / ${b.no}`,fmt(b.average),b.height,b.name_records],
+ ['Best completed average',a.question,`${a.yes} / ${a.no}`,fmt(a.average),a.height,a.name_records]]);
+ const w=r.strict_less_balanced_witness;
+ if(w){el('p',`Counterexample: “${w.question}” splits ${w.yes}/${w.no}, less evenly than greedy’s ${b.yes}/${b.no}, yet changes the completed average from ${fmt(b.average)} to ${fmt(w.average)} and maximum from ${b.height} to ${w.height}.`,summary,'notice good');}
+ else el('p','No strictly less balanced alternative dominated greedy in this one-decision experiment. This does not rule out improvements requiring several coordinated choices.',summary,'notice');
+ const path=el('section',undefined,root);const pathDetails=el('details',undefined,path);el('summary',`Questions leading here (${region.ancestors.length})`,pathDetails);const list=el('ol',undefined,pathDetails);region.ancestors.forEach(p=>el('li',`${p.question} — ${p.answer==='Y'?'Yes':'No'}`,list));
+ const choices=el('section',undefined,root);el('h2','All completed alternatives',choices);el('p','Sorted by total/average depth, then maximum depth. A better immediate balance does not guarantee a better completed tree.',choices,'muted');
+ table(choices,['Question','Yes / no','Average','Maximum','Name records','Dominates greedy'],region.alternatives.map(x=>[x.question,`${x.yes} / ${x.no}`,fmt(x.average),x.height,x.name_records,x.dominates_greedy?'Yes':'No']));
+ const groups=el('section',undefined,root);const details=el('details',undefined,groups);el('summary',`Groups the current property-question pool cannot distinguish (${(r.indistinguishable_groups||[]).length})`,details);
+ el('p','Cards in each group give identical answers to every available property question. Reordering those questions cannot separate them; an additional distinguishing question is needed.',details,'muted');
+ for(const g of r.indistinguishable_groups||[])el('p',g.names.join(' · '),details);
+ $('filter').value='';showCards();
+}
+function showCards(){
+ const region=data.regions[Number($('region').value)],query=$('filter').value.toLocaleLowerCase();
+ const cards=region.cards.filter(c=>(c.name+' '+c.faces.map(f=>f.text).join(' ')).toLocaleLowerCase().includes(query));
+ $('card-count').textContent=`${cards.length} of ${region.cards.length} records`;$('cards').replaceChildren();
+ for(const c of cards){const article=el('article',undefined,$('cards'),'card');el('h3',c.name,article);
+  for(const f of c.faces){if(f.image){const img=el('img',undefined,article);img.loading='lazy';img.src=f.image;img.alt=f.name;}
+   if(c.faces.length>1)el('h3',f.name,article);el('p',[f.mana,f.type].filter(Boolean).join(' · '),article,'muted');el('div',f.text||'No Oracle text.',article,'oracle');}
+  if(c.url){const link=el('a','View on Scryfall',article);link.href=c.url;link.target='_blank';link.rel='noopener noreferrer';}
+ }
+}
+$('region').addEventListener('change',show);$('filter').addEventListener('input',showCards);show();
+</script>
+</html>

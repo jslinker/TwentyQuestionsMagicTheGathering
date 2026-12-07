@@ -60,9 +60,8 @@
         #flavor-transition:not(.hidden) { display: flex; }
         #flavor-text { animation: flavor-arrive 260ms ease-out both; }
         #flavor-transition.leaving #flavor-text { animation: flavor-leave 220ms ease-in both; }
-        .question-arriving { animation: flavor-arrive 240ms ease-out both; }
         @media (prefers-reduced-motion: reduce) {
-            #flavor-text, #flavor-transition.leaving #flavor-text, .question-arriving { animation: none; }
+            #flavor-text, #flavor-transition.leaving #flavor-text { animation: none; }
         }
         .card-container {
             background-color: rgba(31, 41, 55, 0.95); /* Semi-transparent dark background */
@@ -439,7 +438,6 @@
                 flavorTransition.classList.remove('leaving');
                 flavorText.textContent = '';
                 questionArea.classList.remove('hidden');
-                questionArea.classList.remove('question-arriving');
                 yesButton.disabled = false;
                 noButton.disabled = false;
             };
@@ -576,7 +574,51 @@
             };
             modalCloseButton.addEventListener('click', hideModal);
 
+            // Animate only presentation: game state and controls update immediately.
+            // Cancel interrupted motion so rapid answers, Back and Restart stay responsive.
+            const motion = {
+                step: { duration: 220, frames: [
+                    { opacity: 0, transform: 'translateY(8px)' },
+                    { opacity: 1, transform: 'translateY(0)' },
+                ] },
+                'new-game': { duration: 580, frames: [
+                    { opacity: 0, transform: 'translateY(32px) scale(.9)' },
+                    { opacity: 1, transform: 'translateY(-4px) scale(1.015)', offset: .7 },
+                    { opacity: 1, transform: 'translateY(0) scale(1)' },
+                ] },
+                restart: { duration: 480, frames: [
+                    { opacity: .2, transform: 'translateX(-28px) rotate(-2deg) scale(.94)' },
+                    { opacity: 1, transform: 'translateX(4px) rotate(.5deg) scale(1.01)', offset: .75 },
+                    { opacity: 1, transform: 'translateX(0) rotate(0) scale(1)' },
+                ] },
+                reveal: { duration: 650, frames: [
+                    { opacity: 0, transform: 'translateY(28px) scale(.88)' },
+                    { opacity: 1, transform: 'translateY(-5px) scale(1.025)', offset: .7 },
+                    { opacity: 1, transform: 'translateY(0) scale(1)' },
+                ] },
+                card: { duration: 750, frames: [
+                    { opacity: 0, transform: 'perspective(900px) rotateY(-22deg) scale(.9)' },
+                    { opacity: 1, transform: 'perspective(900px) rotateY(0) scale(1)' },
+                ] },
+            };
+            const activeAnimations = new Map();
+            const animateState = (element, kind = 'step') => {
+                activeAnimations.get(element)?.cancel();
+                activeAnimations.delete(element);
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !element.animate) return;
+                const { frames, duration } = motion[kind];
+                const animation = element.animate(frames, {
+                    duration, easing: 'cubic-bezier(.22, 1, .36, 1)',
+                });
+                activeAnimations.set(element, animation);
+                animation.onfinish = () => {
+                    if (activeAnimations.get(element) === animation) activeAnimations.delete(element);
+                };
+            };
+
             const showScreen = (screen) => {
+                activeAnimations.forEach(animation => animation.cancel());
+                activeAnimations.clear();
                 startScreen.classList.add('hidden');
                 gameScreen.classList.add('hidden');
                 guessScreen.classList.add('hidden');
@@ -590,6 +632,12 @@
                 if (showPool) {
                     const count = candidateCounts.get(currentNode);
                     poolCount.textContent = `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'} remaining`;
+                }
+                if (screen === guessScreen) {
+                    animateState(screen, 'reveal');
+                    animateState(cardImage, 'card');
+                } else if (screen !== gameScreen) {
+                    animateState(screen);
                 }
             };
 
@@ -682,7 +730,7 @@
                 }
             };
 
-            const startGame = () => {
+            const startGame = (animationKind = 'new-game') => {
                 cancelFlavor();
                 activeVersion = gameVersion.value;
                 currentNode = decisionTree; // Start at the root of the tree
@@ -690,6 +738,11 @@
                 backButton.disabled = true; // Disable back button at start
                 showScreen(gameScreen);
                 askQuestion();
+                if (!gameScreen.classList.contains('hidden')) {
+                    activeAnimations.get(questionArea)?.cancel();
+                    activeAnimations.delete(questionArea);
+                    animateState(gameScreen, animationKind);
+                }
             };
 
             const askQuestion = () => {
@@ -722,6 +775,7 @@
                 // The shared pool counter is updated when a screen is displayed.
                 possibilitiesText.textContent = ''; 
                 backButton.disabled = history.length === 0;
+                animateState(questionArea);
             };
 
             const handleAnswer = (isYes) => {
@@ -751,7 +805,6 @@
                 yesButton.disabled = true;
                 noButton.disabled = true;
                 questionArea.classList.add('hidden');
-                questionArea.classList.remove('question-arriving');
                 namePhaseNotice.classList.add('hidden');
                 setSymbolText(flavorText, beat.text);
                 flavorTransition.classList.remove('hidden');
@@ -761,7 +814,6 @@
                     flavorTimer = setTimeout(() => {
                         cancelFlavor();
                         askQuestion();
-                        if (!reducedMotion) questionArea.classList.add('question-arriving');
                     }, reducedMotion ? 0 : 220);
                 }, reducedMotion ? 1400 : 1750);
             };
@@ -870,17 +922,17 @@
             };
 
             const restartGame = () => {
-                startGame(); // Simply restart the game from the beginning
+                startGame('restart');
             };
             
             // --- Event Listeners ---
-            startButton.addEventListener('click', startGame);
+            startButton.addEventListener('click', () => startGame());
             gameVersion.addEventListener('change', fetchDecisionTree);
             yesButton.addEventListener('click', () => handleAnswer(true));
             noButton.addEventListener('click', () => handleAnswer(false));
             correctButton.addEventListener('click', () => handleResult(true)); // This is for "Yes, you got it" when a single card is shown or "Yes, it was one of those" when a list is shown.
             incorrectButton.addEventListener('click', () => handleResult(false)); // This is for "No, you didn't get it"
-            playAgainButton.addEventListener('click', restartGame); // Use restartGame for play again
+            playAgainButton.addEventListener('click', () => startGame());
             backButton.addEventListener('click', goBack); // New back button listener
             guessBackButton.addEventListener('click', goBack);
             resultBackButton.addEventListener('click', goBack);

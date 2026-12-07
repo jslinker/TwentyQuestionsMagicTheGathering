@@ -14,6 +14,7 @@ const tree = {
 // Run the actual page script with a minimal DOM and deterministic game data.
 async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     const requestedAssets = [];
+    const animations = [];
     const timers = new Map();
     let timerId = 0;
     function element(classes = '') {
@@ -32,6 +33,12 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
             set innerHTML(value) { this.children = []; },
             appendChild(child) { this.children.push(child); },
             addEventListener(name, callback) { listeners[name] = callback; },
+            animate(frames, options) {
+                const animation = { element: this, frames, options, cancelled: false,
+                    cancel() { this.cancelled = true; } };
+                animations.push(animation);
+                return animation;
+            },
             change() { return listeners.change(); },
             click() {
                 assert.equal(this.disabled, false, 'Cannot click a disabled button');
@@ -64,6 +71,7 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     await new Promise(resolve => setImmediate(resolve));
     return {
         elements,
+        animations,
         flushTimers() {
             while (timers.size) {
                 const [id, callback] = timers.entries().next().value;
@@ -395,7 +403,46 @@ test('reduced motion shows the beat without animating the arriving question', as
     assert.equal(game.text('flavor-text'), 'Oh, this is hard.');
     game.flushTimers();
     assert.equal(game.text('question-text'), 'Second question?');
-    assert.ok(!game.elements['question-area'].classList.contains('question-arriving'));
+    assert.equal(game.animations.length, 0);
+});
+
+test('larger game and guess animations stay interruptible through restart and replay', async () => {
+    const game = await loadGame();
+    const latest = id => game.animations.filter(animation => animation.element === game.elements[id]).at(-1);
+    game.click('start-button');
+    const opening = latest('game-screen');
+    game.click('yes-button');
+    assert.ok(opening.cancelled);
+    const question = latest('question-area');
+    assert.ok(opening.options.duration > question.options.duration);
+    game.click('restart-button');
+    assert.ok(question.cancelled);
+    assert.equal(game.text('question-text'), 'First question?');
+    const restart = latest('game-screen');
+    assert.ok(restart.options.duration > question.options.duration);
+    assert.notDeepEqual(restart.frames, opening.frames);
+    game.click('yes-button');
+    game.click('yes-button');
+    const reveal = latest('guess-screen');
+    const card = latest('card-image');
+    assert.ok(reveal.options.duration > question.options.duration);
+    game.click('guess-back-button');
+    assert.ok(reveal.cancelled);
+    assert.ok(card.cancelled);
+    game.click('yes-button');
+    game.click('correct-button');
+    assert.ok(latest('result-screen'));
+    game.click('play-again-button');
+    assert.deepEqual(latest('game-screen').frames, opening.frames);
+    assert.equal(game.text('question-text'), 'First question?');
+});
+
+test('reduced motion skips animations across start, questions, restart, guess and replay', async () => {
+    const game = await loadGame(tree, 'v2', true);
+    for (const id of ['start-button', 'yes-button', 'restart-button', 'yes-button',
+        'yes-button', 'correct-button', 'play-again-button']) game.click(id);
+    assert.equal(game.animations.length, 0);
+    assert.equal(game.text('question-text'), 'First question?');
 });
 
 test('changing versions cancels the pending transition', async () => {
