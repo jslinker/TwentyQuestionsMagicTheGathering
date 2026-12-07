@@ -1,0 +1,1 @@
+Magic card symbols from Scryfall’s symbology API (https://api.scryfall.com/symbology), downloaded December 6, 2026. SVG artwork is bundled locally so rendering does not depend on a third-party image service. Magic: The Gathering symbols are © Wizards of the Coast.

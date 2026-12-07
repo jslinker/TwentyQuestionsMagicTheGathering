@@ -26,7 +26,9 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
                 contains: name => classNames.has(name),
                 toggle(name, force) { force ? classNames.add(name) : classNames.delete(name); },
             },
-            children: [], textContent: '', style: {}, disabled: false,
+            children: [], style: {}, disabled: false,
+            get textContent() { return this.children.map(child => child.textContent).join(''); },
+            set textContent(value) { this.children = value ? [{ textContent: value }] : []; },
             set innerHTML(value) { this.children = []; },
             appendChild(child) { this.children.push(child); },
             addEventListener(name, callback) { listeners[name] = callback; },
@@ -46,7 +48,8 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     vm.runInNewContext(script, {
         document: {
             getElementById: id => { assert.ok(elements[id], `Missing element: ${id}`); return elements[id]; },
-            createElement: () => element(),
+            createElement: tagName => Object.assign(element(), { tagName }),
+            createTextNode: textContent => ({ textContent }),
             addEventListener: (name, callback) => callback(),
         },
         fetch: async url => {
@@ -72,6 +75,7 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
         click: id => elements[id].click(),
         visible: id => !elements[id].classList.contains('hidden'),
         text: id => elements[id].textContent,
+        accessibleText: id => elements[id].children.map(child => child.alt || child.textContent).join(''),
     };
 }
 
@@ -228,7 +232,7 @@ test('all 34 new questions have focused V2 guidance and keep V1 guidance hidden'
         ['Does its mana text say “any type”?', /type can include colorless/],
         ["Does it add mana based on your commander's color identity?", /not the current game state/],
         ['Does its mana text use X, “for each,” or “equal to”?', /asks about the wording/],
-        ['Does it have an activated ability that costs mana?', /\{0\} and \{T\} alone don't count/],
+        ['Does it have an activated ability that costs mana?', /zero mana and tap this permanent alone don't count/],
         ['Does an activated ability have {T} in its cost?', /tap symbol after the colon/],
         ['Does an activated ability cost life?', /Life lost when the ability resolves doesn't count/],
         ['Do you discard a card to activate an ability?', /Discarding as part of the effect doesn't count/],
@@ -245,7 +249,7 @@ test('all 34 new questions have focused V2 guidance and keep V1 guidance hidden'
         const data = { question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } };
         const v2 = await loadGame(data);
         v2.click('start-button');
-        assert.match(v2.text('question-subtitle'), expected);
+        assert.match(v2.accessibleText('question-subtitle'), expected);
         const v1 = await loadGame(data, 'v1');
         v1.click('start-button');
         assert.ok(!v1.visible('question-subtitle'));
@@ -405,4 +409,62 @@ test('changing versions cancels the pending transition', async () => {
     assert.ok(!game.visible('flavor-transition'));
     game.click('start-button');
     assert.equal(game.text('question-text'), 'First question?');
+});
+
+test('questions and guidance render actual local symbols with accessible names in both versions', async () => {
+    const question = 'Does an activated ability have {T} in its cost?';
+    for (const version of ['v1', 'v2']) {
+        const game = await loadGame({ question, yes: tree, no: tree }, version);
+        game.click('start-button');
+        const images = game.elements['question-text'].children.filter(child => child.tagName === 'img');
+        assert.equal(images.length, 1);
+        assert.equal(images[0].src, 'assets/mana/T.svg');
+        assert.equal(images[0].alt, 'tap this permanent');
+        assert.doesNotMatch(game.text('question-text'), /[{}]/);
+        if (version === 'v2') {
+            assert.equal(game.elements['question-subtitle'].children.find(child => child.tagName === 'img').src, 'assets/mana/T.svg');
+        }
+        game.click('yes-button');
+        assert.equal(game.text('question-text'), 'First question?');
+        game.click('back-button');
+        assert.equal(game.elements['question-text'].children.filter(child => child.tagName === 'img').length, 1);
+    }
+});
+
+test('symbol rendering handles adjacent, hybrid and Phyrexian symbols and keeps other text literal', async () => {
+    const question = 'Pay {2}{G}{W/U}{B/P}{C}{S}{X}{Q}{½}{∞}. <b>Text</b> {unknown}';
+    const game = await loadGame({ question, yes: tree, no: tree });
+    game.click('start-button');
+    const children = game.elements['question-text'].children;
+    const images = children.filter(child => child.tagName === 'img');
+    assert.deepEqual(images.map(image => image.src), ['2', 'G', 'WU', 'BP', 'C', 'S', 'X', 'Q', 'HALF', 'INFINITY'].map(name => `assets/mana/${name}.svg`));
+    assert.ok(images.every(image => image.alt && image.title === image.alt));
+    assert.equal(game.text('question-text'), 'Pay . <b>Text</b> {unknown}');
+    assert.ok(children.every(child => !child.tagName || child.tagName === 'img'));
+});
+
+test('every supported symbol has a bundled SVG', () => {
+    const manifest = script.match(/const cardSymbols = (\{[\s\S]*?\n            \});/)[1];
+    const symbols = vm.runInNewContext(`(${manifest})`);
+    assert.ok(Object.keys(symbols).length >= 80);
+    for (const [filename, label] of Object.values(symbols)) {
+        const svg = readFileSync(require('node:path').join(__dirname, '../assets/mana', filename), 'utf8');
+        assert.match(svg, /<svg[ >]/);
+        assert.ok(label);
+    }
+});
+
+
+test('all mana examples in explanations render as symbols', async () => {
+    for (const [question, filenames] of [
+        ['Can it add colorless mana?', ['C']],
+        ['Does it say to add exactly 2 mana?', ['R', 'G', 'G', 'U']],
+        ['Does it have an activated ability that costs mana?', ['0', 'T']],
+        ['Does an activated ability cost exactly 3 mana?', ['2', 'G', '2W']],
+    ]) {
+        const game = await loadGame({ question, yes: tree, no: tree });
+        game.click('start-button');
+        assert.doesNotMatch(game.text('question-subtitle'), /[{}]/);
+        assert.deepEqual(game.elements['question-subtitle'].children.filter(child => child.tagName === 'img').map(image => image.src), filenames.map(name => `assets/mana/${name}.svg`));
+    }
 });

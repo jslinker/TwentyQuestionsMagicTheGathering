@@ -28,6 +28,13 @@
             background-color: #0c0b0a; /* Dark background */
             color: #d1d5db; /* Light gray text */
         }
+        .mana-symbol {
+            display: inline-block;
+            width: auto;
+            height: 1em;
+            margin: 0 0.06em;
+            vertical-align: -0.12em;
+        }
         .magic-card-bg {
             background-image: url('https://img.scryfall.com/art_crop/front/b/d/bd143715-46b5-4428-98e3-0c460a8b9487.jpg?1574762584'); /* Example MTG-themed background */
             background-size: cover;
@@ -299,6 +306,111 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            // Scryfall symbol artwork is bundled locally; labels remain accessible.
+            const cardSymbols = {
+                "{T}": ["T.svg", "tap this permanent"],
+                "{Q}": ["Q.svg", "untap this permanent"],
+                "{E}": ["E.svg", "an energy counter"],
+                "{P}": ["P.svg", "modal budget pawprint"],
+                "{PW}": ["PW.svg", "planeswalker"],
+                "{CHAOS}": ["CHAOS.svg", "chaos"],
+                "{A}": ["A.svg", "an acorn counter"],
+                "{TK}": ["TK.svg", "a ticket counter"],
+                "{X}": ["X.svg", "X generic mana"],
+                "{Y}": ["Y.svg", "Y generic mana"],
+                "{Z}": ["Z.svg", "Z generic mana"],
+                "{0}": ["0.svg", "zero mana"],
+                "{½}": ["HALF.svg", "one-half generic mana"],
+                "{1}": ["1.svg", "one generic mana"],
+                "{2}": ["2.svg", "two generic mana"],
+                "{3}": ["3.svg", "three generic mana"],
+                "{4}": ["4.svg", "four generic mana"],
+                "{5}": ["5.svg", "five generic mana"],
+                "{6}": ["6.svg", "six generic mana"],
+                "{7}": ["7.svg", "seven generic mana"],
+                "{8}": ["8.svg", "eight generic mana"],
+                "{9}": ["9.svg", "nine generic mana"],
+                "{10}": ["10.svg", "ten generic mana"],
+                "{11}": ["11.svg", "eleven generic mana"],
+                "{12}": ["12.svg", "twelve generic mana"],
+                "{13}": ["13.svg", "thirteen generic mana"],
+                "{14}": ["14.svg", "fourteen generic mana"],
+                "{15}": ["15.svg", "fifteen generic mana"],
+                "{16}": ["16.svg", "sixteen generic mana"],
+                "{17}": ["17.svg", "seventeen generic mana"],
+                "{18}": ["18.svg", "eighteen generic mana"],
+                "{19}": ["19.svg", "nineteen generic mana"],
+                "{20}": ["20.svg", "twenty generic mana"],
+                "{100}": ["100.svg", "one hundred generic mana"],
+                "{1000000}": ["1000000.svg", "one million generic mana"],
+                "{∞}": ["INFINITY.svg", "infinite generic mana"],
+                "{W/U}": ["WU.svg", "one white or blue mana"],
+                "{W/B}": ["WB.svg", "one white or black mana"],
+                "{B/R}": ["BR.svg", "one black or red mana"],
+                "{B/G}": ["BG.svg", "one black or green mana"],
+                "{U/B}": ["UB.svg", "one blue or black mana"],
+                "{U/R}": ["UR.svg", "one blue or red mana"],
+                "{R/G}": ["RG.svg", "one red or green mana"],
+                "{R/W}": ["RW.svg", "one red or white mana"],
+                "{G/W}": ["GW.svg", "one green or white mana"],
+                "{G/U}": ["GU.svg", "one green or blue mana"],
+                "{B/G/P}": ["BGP.svg", "one black mana, one green mana, or 2 life"],
+                "{B/R/P}": ["BRP.svg", "one black mana, one red mana, or 2 life"],
+                "{G/U/P}": ["GUP.svg", "one green mana, one blue mana, or 2 life"],
+                "{G/W/P}": ["GWP.svg", "one green mana, one white mana, or 2 life"],
+                "{R/G/P}": ["RGP.svg", "one red mana, one green mana, or 2 life"],
+                "{R/W/P}": ["RWP.svg", "one red mana, one white mana, or 2 life"],
+                "{U/B/P}": ["UBP.svg", "one blue mana, one black mana, or 2 life"],
+                "{U/R/P}": ["URP.svg", "one blue mana, one red mana, or 2 life"],
+                "{W/B/P}": ["WBP.svg", "one white mana, one black mana, or 2 life"],
+                "{W/U/P}": ["WUP.svg", "one white mana, one blue mana, or 2 life"],
+                "{C/W}": ["CW.svg", "one colorless mana or one white mana"],
+                "{C/U}": ["CU.svg", "one colorless mana or one blue mana"],
+                "{C/B}": ["CB.svg", "one colorless mana or one black mana"],
+                "{C/R}": ["CR.svg", "one colorless mana or one red mana"],
+                "{C/G}": ["CG.svg", "one colorless mana or one green mana"],
+                "{2/W}": ["2W.svg", "two generic mana or one white mana"],
+                "{2/U}": ["2U.svg", "two generic mana or one blue mana"],
+                "{2/B}": ["2B.svg", "two generic mana or one black mana"],
+                "{2/R}": ["2R.svg", "two generic mana or one red mana"],
+                "{2/G}": ["2G.svg", "two generic mana or one green mana"],
+                "{H}": ["H.svg", "one colored mana or two life"],
+                "{W/P}": ["WP.svg", "one white mana or two life"],
+                "{U/P}": ["UP.svg", "one blue mana or two life"],
+                "{B/P}": ["BP.svg", "one black mana or two life"],
+                "{R/P}": ["RP.svg", "one red mana or two life"],
+                "{G/P}": ["GP.svg", "one green mana or two life"],
+                "{C/P}": ["CP.svg", "one colorless mana or two life"],
+                "{HW}": ["HW.svg", "one-half white mana"],
+                "{HR}": ["HR.svg", "one-half red mana"],
+                "{W}": ["W.svg", "one white mana"],
+                "{U}": ["U.svg", "one blue mana"],
+                "{B}": ["B.svg", "one black mana"],
+                "{R}": ["R.svg", "one red mana"],
+                "{G}": ["G.svg", "one green mana"],
+                "{C}": ["C.svg", "one colorless mana"],
+                "{S}": ["S.svg", "one snow mana"],
+                "{L}": ["L.svg", "one mana from a legendary source"],
+                "{D}": ["D.svg", "one potential land drop"],
+            };
+            const setSymbolText = (element, text) => {
+                element.textContent = '';
+                let end = 0;
+                for (const match of text.matchAll(/\{[^{}]+\}/g)) {
+                    const symbol = cardSymbols[match[0]];
+                    if (!symbol) continue;
+                    element.appendChild(document.createTextNode(text.slice(end, match.index)));
+                    const image = document.createElement('img');
+                    image.className = 'mana-symbol';
+                    image.src = `assets/mana/${symbol[0]}`;
+                    image.alt = symbol[1];
+                    image.title = symbol[1];
+                    element.appendChild(image);
+                    end = match.index + match[0].length;
+                }
+                element.appendChild(document.createTextNode(text.slice(end)));
+            };
+
             // --- DOM Elements ---
             const startScreen = document.getElementById('start-screen');
             const gameIntro = document.getElementById('game-intro');
@@ -598,8 +710,8 @@
                 const subtitle = activeVersion === 'v2'
                     ? (copy?.subtitle || manaAndActivationSubtitle(currentNode.question) || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
                     : '';
-                questionText.textContent = copy?.question || currentNode.question;
-                questionSubtitle.textContent = subtitle;
+                setSymbolText(questionText, copy?.question || currentNode.question);
+                setSymbolText(questionSubtitle, subtitle);
                 questionSubtitle.classList.toggle('hidden', !subtitle);
                 if (currentNode.phase === 'name') {
                     namePhaseMessage.textContent = `The card-property questions narrowed this to ${currentNode.fallback_group_size} possible names. I’ll use simple questions about the printed card name to finish.`;
@@ -641,7 +753,7 @@
                 questionArea.classList.add('hidden');
                 questionArea.classList.remove('question-arriving');
                 namePhaseNotice.classList.add('hidden');
-                flavorText.textContent = beat.text;
+                setSymbolText(flavorText, beat.text);
                 flavorTransition.classList.remove('hidden');
                 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 flavorTimer = setTimeout(() => {
