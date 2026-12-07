@@ -388,6 +388,12 @@
             const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green). ‘And’ requires every listed color; ‘or’ requires at least one. Other colors may also be present.';
             const manaAndActivationSubtitle = (question) => {
                 const checkWrittenAbilities = ' Check every face, including reminder text and abilities given to other cards.';
+                if (question.startsWith('Does it have all of these ') || question.startsWith('Does it have at least one of these ')) {
+                    const property = question.includes('keywords:')
+                        ? 'Count named keyword abilities and actions on any face, including keywords granted by its rules text.'
+                        : 'Use the card’s own type lines across all faces. Do not count types merely mentioned in its rules text or on tokens it creates.';
+                    return property + ' “All” requires every listed property; “at least one” requires any listed property. Other properties may also be present.';
+                }
                 if (question.startsWith('Is its mana value ')) {
                     return "Use the card's listed mana value, not what you paid to cast it. For a list such as ‘1 or 3,’ either value counts. A whole-number mana value is odd or even; a fractional value is neither. Zero is even.";
                 }

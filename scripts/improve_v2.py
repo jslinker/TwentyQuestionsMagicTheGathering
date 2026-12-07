@@ -16,7 +16,7 @@ from generate_tree import (annotate_flavor, ROOT, build_question_masks, calculat
                            evaluate_name_test, expand_name_fallbacks,
                            load_semantic_questions, make_questions,
                            normal_deck_card_exclusion, validate_card_routes, validate_tree)
-from question_combinations import ManaValueGroups, evaluate_card_test
+from question_combinations import ManaValueGroups, PropertyGroups, evaluate_card_test
 
 
 def indices(mask):
@@ -48,10 +48,12 @@ def set_depths(tree, depth=0):
 
 
 class LocalOptimizer:
-    def __init__(self, cards, questions, masks, *, width=6, lookahead=2, exact_limit=7):
+    def __init__(self, cards, questions, masks, *, width=6, lookahead=2, exact_limit=7,
+                 property_combinations=False):
         self.cards, self.questions, self.masks = cards, questions, masks
         self.lookup = dict(zip((q for _, q in questions), masks))
         self.mana = ManaValueGroups(cards)
+        self.properties = PropertyGroups(cards) if property_combinations else None
         self.width, self.lookahead, self.exact_limit = width, lookahead, exact_limit
 
     def yes_mask(self, node, mask):
@@ -75,6 +77,13 @@ class LocalOptimizer:
             if key not in unique:
                 text, test = self.mana.describe(values, selected)
                 unique[key] = (yes, text, test)
+        # Every possible partition already exists in many small pools. Avoid
+        # spending time generating combinations that cannot add a new split.
+        count = mask.bit_count()
+        complete = count < 16 and len(unique) == (1 << (count - 1)) - 1
+        if self.properties is not None and not complete:
+            for yes, text, test in self.properties.candidates(mask):
+                unique.setdefault(min(yes, mask ^ yes), (yes, text, test))
         return tuple(sorted(unique.values(), key=lambda row: -min(row[0].bit_count(), (mask ^ row[0]).bit_count())))
 
     def fallback(self, mask):
@@ -182,6 +191,8 @@ def main():
     parser.add_argument('--max-pool', type=int, default=128)
     parser.add_argument('--regions', type=int, default=40)
     parser.add_argument('--passes', type=int, default=3)
+    parser.add_argument('--property-combinations', action='store_true',
+                        help='try bounded pool-specific keyword/type combinations')
     args = parser.parse_args()
     if min(args.width, args.max_pool, args.regions, args.passes) < 1 or min(args.lookahead, args.exact_limit) < 0:
         parser.error('Search limits must be positive (lookahead/exact-limit may be zero).')
@@ -207,7 +218,7 @@ def main():
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         cache_path.write_text(json.dumps({'fingerprint': fingerprint, 'masks': [hex(m) for m in masks]}))
     optimizer = LocalOptimizer(cards, questions, masks, width=args.width, lookahead=args.lookahead,
-                               exact_limit=args.exact_limit)
+                               exact_limit=args.exact_limit, property_combinations=args.property_combinations)
     tree, accepted = optimizer.improve(baseline, max_pool=args.max_pool, regions=args.regions, passes=args.passes)
     if score(tree) > score(baseline):
         raise ValueError('Refusing a regression against the baseline')
@@ -230,6 +241,11 @@ def main():
                                       'width': args.width, 'lookahead': args.lookahead,
                                       'exact_limit': args.exact_limit, 'max_pool': args.max_pool,
                                       'regions': args.regions, 'passes': args.passes,
+                                      'property_combinations': ({'atom_limit': optimizer.properties.atom_limit,
+                                                                 'beam_width': optimizer.properties.beam_width,
+                                                                 'max_terms': optimizer.properties.max_terms,
+                                                                 **optimizer.properties.stats}
+                                                                if optimizer.properties else None),
                                       'accepted': accepted})
     annotate_flavor(tree)
     for path, value in ((args.output, tree), (args.metrics_output, metrics)):

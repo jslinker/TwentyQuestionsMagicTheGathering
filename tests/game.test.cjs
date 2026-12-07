@@ -187,6 +187,20 @@ test('V2 shows question guidance and clears it on unrelated questions', async ()
     assert.equal(game.text('question-subtitle'), 'If it has 2 faces, use the power of the front face.');
 });
 
+test('pool-specific keyword and type combinations explain how to answer', async () => {
+    for (const question of [
+        'Does it have all of these keywords: Flying and Haste?',
+        'Does it have at least one of these types/supertypes: Artifact or Creature?',
+        'Does it have all of these subtypes: Elf and Warrior?',
+    ]) {
+        const game = await loadGame({ question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } });
+        game.click('start-button');
+        assert.match(game.text('question-subtitle'), /requires every listed property/);
+        assert.match(game.text('question-subtitle'), /Other properties may also be present/);
+        assert.match(game.text('question-subtitle'), question.includes('keywords:') ? /keywords granted/ : /own type lines/);
+    }
+});
+
 test('all color identity questions get V2 guidance', async () => {
     const packagedTree = JSON.parse(readFileSync(require('node:path').join(__dirname, '../decision-tree.json'), 'utf8'));
     const questions = new Set();

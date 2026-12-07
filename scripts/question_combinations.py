@@ -28,6 +28,20 @@ def mana_group_question(values):
 def evaluate_card_test(card, test):
     if test.get("kind") == "mana_value_in":
         return card.get("cmc") in test["values"]
+    if test.get("kind") == "property_group":
+        field, mode = test["field"], test["mode"]
+        if field == "keywords":
+            actual = set(card.get("keywords", []))
+        elif field in ("types", "subtypes"):
+            # Reuse the existing structured type-line handling, including faces.
+            from generate_tree import type_parts
+            actual = type_parts(card)[field == "subtypes"]
+        else:
+            raise ValueError(f"Unknown property field: {field}")
+        wanted = set(test["values"])
+        if not wanted or mode not in ("and", "or"):
+            raise ValueError(f"Invalid property group: {test}")
+        return wanted <= actual if mode == "and" else bool(wanted & actual)
     raise ValueError(f"Unknown card test: {test}")
 
 
@@ -79,6 +93,82 @@ def make_combination_questions(cards):
                      f"Does its color identity include {joined(names, 'or')}?"),
                 ])
     return questions
+
+
+class PropertyGroups:
+    """Bounded, pool-specific keyword/type combinations from existing metadata.
+
+    This is a deterministic beam, not exhaustive combination enumeration. Only
+    varying atoms participate; equivalent raw masks are merged before expansion.
+    No new Oracle-text parsing or tagging is performed.
+    """
+    def __init__(self, cards, *, atom_limit=12, beam_width=8, max_terms=3):
+        if min(atom_limit, beam_width) < 1 or max_terms < 2:
+            raise ValueError("Property group limits must be positive, with at least two terms")
+        from generate_tree import type_parts
+        self.atom_limit, self.beam_width, self.max_terms = atom_limit, beam_width, max_terms
+        self.atoms = {field: {} for field in ("keywords", "types", "subtypes")}
+        for index, card in enumerate(cards):
+            types, subtypes = type_parts(card)
+            for field, values in (("keywords", card.get("keywords", [])),
+                                  ("types", types), ("subtypes", subtypes)):
+                for value in values:
+                    self.atoms[field][value] = self.atoms[field].get(value, 0) | (1 << index)
+        self.stats = {"pools": 0, "mask_combinations_tested": 0, "candidates_emitted": 0}
+
+    @staticmethod
+    def describe(field, mode, values):
+        labels = {"keywords": "keywords", "types": "types/supertypes", "subtypes": "subtypes"}
+        quantifier = "all" if mode == "and" else "at least one"
+        text = f"Does it have {quantifier} of these {labels[field]}: {joined(list(values), mode)}?"
+        return text, {"kind": "property_group", "field": field, "mode": mode, "values": list(values)}
+
+    def candidates(self, mask):
+        self.stats["pools"] += 1
+        size = mask.bit_count()
+
+        def rank(row):
+            values, yes = row
+            return (-min(yes.bit_count(), size - yes.bit_count()), len(values), values)
+
+        for field, atoms in self.atoms.items():
+            distinct = {}
+            for value, bits in sorted(atoms.items()):
+                yes = mask & bits
+                if yes and yes != mask:
+                    distinct.setdefault(yes, ((value,), yes))
+            active = sorted(distinct.values(), key=rank)[:self.atom_limit]
+            if len(active) < 2:
+                continue
+            atom_masks = set(distinct)
+            for mode in ("and", "or"):
+                layer = active
+                retained = {}
+                seen = set(atom_masks)
+                for _ in range(2, self.max_terms + 1):
+                    next_layer = {}
+                    for values, bits in layer:
+                        for (value,), atom in active:
+                            if value in values:
+                                continue
+                            self.stats["mask_combinations_tested"] += 1
+                            yes = bits & atom if mode == "and" else bits | atom
+                            if not yes or yes == mask or yes in atom_masks:
+                                continue
+                            names = tuple(sorted((*values, value)))
+                            old = next_layer.get(yes)
+                            if old is None or names < old[0]:
+                                next_layer[yes] = (names, yes)
+                    layer = sorted((row for yes, row in next_layer.items() if yes not in seen), key=rank)[:self.beam_width]
+                    if not layer:
+                        break
+                    for values, yes in layer:
+                        seen.add(yes)
+                        retained.setdefault(yes, (values, yes))
+                for values, yes in sorted(retained.values(), key=rank)[:self.beam_width]:
+                    self.stats["candidates_emitted"] += 1
+                    text, test = self.describe(field, mode, values)
+                    yield yes, text, test
 
 
 class ManaValueGroups:

@@ -277,6 +277,7 @@ def parse_args():
     improve_parser.add_argument("--max-pool", type=int, default=128)
     improve_parser.add_argument("--regions", type=int, default=60)
     improve_parser.add_argument("--passes", type=int, default=3)
+    improve_parser.add_argument("--property-combinations", action="store_true")
 
     serve_parser = subparsers.add_parser("serve", help="serve the packaged site locally")
     serve_parser.add_argument("--port", type=int, default=8000)
@@ -298,6 +299,8 @@ def main():
             command = [sys.executable, SCRIPTS_DIR / "improve_v2.py", "--baseline", args.baseline]
             for option in ("width", "lookahead", "exact_limit", "max_pool", "regions", "passes"):
                 command.extend(["--" + option.replace("_", "-"), getattr(args, option)])
+            if args.property_combinations:
+                command.append("--property-combinations")
             run(command)
             package_site(latest_tag_snapshot())
         elif args.action == "serve":

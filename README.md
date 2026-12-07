@@ -191,6 +191,49 @@ the other search limits. Build metrics record the baseline, settings, and
 accepted replacements. Ordinary `pipeline.py build` still performs a fresh
 greedy build; use `improve` to preserve and refine the saved tree.
 
+### Color identity combinations
+
+V2 also includes “and” and “or” color identity questions for every group of
+two through five colors (52 questions). “And” requires all listed colors;
+“or” requires at least one. Both allow additional colors and use the card's
+full color identity across all faces, independently of its mana-cost colors.
+
+### Data-backed questions and pool-specific combinations
+
+The semantic configuration adds 50 questions from existing Oracle tags for
+repeatable token categories, blocking triggers, alternative/additional casting
+costs, draw engines, specific draw/discard patterns, graveyard destinations,
+and top-of-library inspection. These use the existing tag loader. No new
+Oracle-text parsers or taggers are used. General exact draw counts, token
+power/toughness, and numbers of cards inspected are not inferred from missing
+or incomplete metadata. Related-token links alone are not treated as proof
+that a card creates a particular token.
+
+Try bounded combinations during saved-tree improvement with:
+
+```sh
+python3 scripts/pipeline.py improve --property-combinations
+```
+
+At each remaining card pool, this optionally generates “and”/“or” groups of
+keywords, types/supertypes, and subtypes from the existing structured metadata.
+It discards constant and equivalent property masks, retains up to 12 varying
+atoms per category by split balance, and uses a beam of eight to expand groups
+of two or three terms. It emits at most eight candidates per conjunction per
+category (48 total), then deduplicates them against the existing splits.
+Pools that already have every possible partition skip combination generation.
+Question text and executable `card_test` metadata are saved only in selected
+tree nodes; these combinations do not enlarge the static question pool.
+
+This is a bounded heuristic, not an exhaustive search over combinations.
+The existing six-candidate, two-level look-ahead limits still apply. It can
+improve how existing distinctions are combined, but cannot distinguish cards
+that answer every underlying property identically. Added tags can supply new
+distinctions. Fresh greedy and exhaustive-search experiments retain their
+existing candidate policies; the new option is specific to saved-tree
+look-ahead improvement. Saved tests can be routed and validated independently
+of whether new combination generation is enabled.
+
 Build from the card data and newest local Tagger snapshot:
 
 ```sh
