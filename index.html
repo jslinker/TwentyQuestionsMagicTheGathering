@@ -67,6 +67,11 @@
             background-color: rgba(31, 41, 55, 0.95); /* Semi-transparent dark background */
             backdrop-filter: blur(8px);
         }
+        .card-art {
+            /* Near-circular corners at the card's 488:680 aspect ratio.
+               Scale the crop with the image to remove the scan's white corners. */
+            border-radius: 5% / 3.6%;
+        }
         .site-header {
             display: flex;
             align-items: center;
@@ -250,7 +255,7 @@
             <div class="mb-6">
                 <p class="text-2xl font-semibold mb-4" id="guess-prompt"></p> <!-- New ID for dynamic prompt -->
                 <p id="guess-text" class="text-4xl font-extrabold text-indigo-400 hidden"></p> <!-- Hidden if multiple -->
-                <img id="card-image" class="mt-4 mx-auto rounded-lg shadow-xl" src="" alt="Guessed Card" onerror="this.onerror=null;this.src='https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';">
+                <img id="card-image" class="card-art mt-4 mx-auto shadow-xl" src="" alt="Guessed Card" onerror="this.onerror=null;this.src='https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';">
 
                 <div id="possible-guesses-container" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2 rounded-lg bg-gray-700">
                     <!-- Dynamically populated buttons for multiple guesses -->
@@ -275,7 +280,7 @@
             <div id="result-message" class="text-3xl font-bold mb-4"></div>
             <p id="result-count" class="hidden text-sm text-gray-300 mb-4" aria-live="polite"></p>
             <p id="final-card-name-result" class="text-4xl font-extrabold text-indigo-400 hidden"></p>
-            <img id="final-card-image-result" class="mt-4 mx-auto rounded-lg shadow-xl hidden" src="" alt="Final Guessed Card" onerror="this.onerror=null;this.src='https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';">
+            <img id="final-card-image-result" class="card-art mt-4 mx-auto shadow-xl hidden" src="" alt="Final Guessed Card" onerror="this.onerror=null;this.src='https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';">
             <button id="play-again-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
                 Play Again
             </button>
