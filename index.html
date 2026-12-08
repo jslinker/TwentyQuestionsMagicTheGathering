@@ -36,6 +36,37 @@
             vertical-align: -0.12em;
         }
         body { isolation: isolate; }
+        #motion-toggle {
+            position: fixed;
+            right: max(10px, env(safe-area-inset-right));
+            bottom: max(8px, env(safe-area-inset-bottom));
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 36px;
+            padding: 8px 10px;
+            border: 1px solid #ffffff0d;
+            border-radius: 999px;
+            background: #0c0b0aeb;
+            color: #8a8790;
+            font: 10px/1.2 'Inter', sans-serif;
+            cursor: pointer;
+        }
+        #motion-toggle:hover { color: #c4c1cb; border-color: #ffffff26; }
+        #motion-toggle:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+        #motion-toggle:disabled { cursor: default; }
+        .motion-indicator { width: 5px; height: 5px; border-radius: 50%; background: #777180; }
+        #motion-toggle[aria-pressed="true"] .motion-indicator { background: #48454c; }
+        body.motion-reduced *, body.motion-reduced *::before, body.motion-reduced *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+        body.motion-reduced button:hover { transform: none !important; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            button:hover { transform: none !important; }
+        }
         #card-pool-field {
             position: fixed;
             inset: 86px 18px 100px;
@@ -58,7 +89,6 @@
             border-radius: 45%;
             background: radial-gradient(ellipse, #807a8c0d, transparent 70%);
         }
-        #pool-scale { font-size: 11px; color: #aaa4bd; margin: -10px 0 16px; }
         #card-image { width: min(100%, 280px); aspect-ratio: 488 / 680; }
         .pool-card.revealing { z-index: 10; border: 0; background: none; box-shadow: none; }
         .pool-card.revealing::before { display: none; }
@@ -241,7 +271,6 @@
             <p class="text-sm leading-relaxed text-gray-300 mb-6">Think of a <em>Magic: The Gathering</em> card, and I'll try to guess it! Tokens, Planes, Schemes, Vanguard, etc. aren't included.</p>
         </div>
         <p id="pool-count" class="hidden text-sm text-gray-400 mb-4" aria-live="polite"></p>
-        <p id="pool-scale" class="hidden"></p>
         <div id="loading" class="hidden text-xl text-gray-400">
             <p>Loading decision tree data... this might take a moment.</p>
             <p id="loading-message" class="mt-2"></p>
@@ -352,8 +381,18 @@
         <p>Magic: The Gathering and associated card names, artwork, and symbols are &copy; Wizards of the Coast LLC. This is an unofficial fan project, not affiliated with or endorsed by Wizards of the Coast.</p>
     </footer>
 
+    <button id="motion-toggle" type="button" aria-pressed="false" aria-label="Disable animations" title="Turn animations off">
+        <span class="motion-indicator" aria-hidden="true"></span>
+        <span id="motion-toggle-label">Motion on</span>
+    </button>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            let animationsDisabled = false;
+            try { animationsDisabled = window.localStorage?.getItem('mtg-guesser-motion') === 'off'; } catch {}
+            const isMotionReduced = () => animationsDisabled || systemMotion.matches;
+
             // Scryfall symbol artwork is bundled locally; labels remain accessible.
             const cardSymbols = {
                 "{T}": ["T.svg", "tap this permanent"],
@@ -535,7 +574,6 @@
             // one-shape-per-card view. IDs persist so random eliminations leave holes
             // before the same survivors move and grow into the new layout.
             const poolField = document.getElementById('card-pool-field');
-            const poolScale = document.getElementById('pool-scale');
             const poolVisual = (() => {
                 let cards = [];
                 let exiting = [];
@@ -544,7 +582,7 @@
                 let count = 0;
                 let revealed = false;
                 let fieldSize = '';
-                const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const reduced = isMotionReduced;
                 const later = (fn, delay) => timers.push(setTimeout(fn, delay));
                 const animate = (element, frames, options) => {
                     if (!reduced() && element.animate) {
@@ -604,6 +642,7 @@
                     });
                 };
                 const update = (nextCount, reset = false) => {
+                    if (reduced()) { settle(); return; }
                     if (nextCount === count && !reset) {
                         if (!revealed) layout(0, false);
                         return;
@@ -643,9 +682,6 @@
                         animate(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
                     }
                     count = nextCount;
-                    poolScale.textContent = nextCount > 96
-                        ? `${target.toLocaleString()} shapes represent ${nextCount.toLocaleString()} cards` : '';
-                    poolScale.classList.toggle('hidden', nextCount <= 96);
                     layout(shrinking && !reduced() ? 150 : 0, !reset);
                 };
                 const reveal = image => {
@@ -691,7 +727,6 @@
                 const hide = () => {
                     cancel();
                     poolField.classList.add('hidden');
-                    poolScale.classList.add('hidden');
                     poolField.style.zIndex = '';
                     count = 0;
                 };
@@ -704,7 +739,12 @@
                         else layout(0, false);
                     }
                 }).observe(poolField);
-                return { update, reveal, hide };
+                const settle = () => {
+                    hide();
+                    cards.forEach(card => card.element.remove());
+                    cards = [];
+                };
+                return { update, reveal, hide, settle };
             })();
 
             // V2 presentation is separate from the shared tree so V1 keeps its original copy.
@@ -830,10 +870,40 @@
                 ] },
             };
             const activeAnimations = new Map();
+            const motionToggle = document.getElementById('motion-toggle');
+            const motionToggleLabel = document.getElementById('motion-toggle-label');
+            const syncMotionPreference = () => {
+                const off = isMotionReduced();
+                document.body.classList.toggle('motion-reduced', off);
+                motionToggle.setAttribute('aria-pressed', String(off));
+                motionToggle.setAttribute('aria-label', systemMotion.matches
+                    ? 'Animations disabled by system Reduce Motion setting'
+                    : off ? 'Enable animations' : 'Disable animations');
+                motionToggleLabel.textContent = off ? 'Motion off' : 'Motion on';
+                motionToggle.title = systemMotion.matches ? 'Following your system Reduce Motion setting'
+                    : off ? 'Turn animations on' : 'Turn animations off';
+                motionToggle.disabled = systemMotion.matches;
+                if (off) {
+                    activeAnimations.forEach(animation => animation.cancel());
+                    activeAnimations.clear();
+                    poolVisual.settle();
+                } else if (currentNode && (!gameScreen.classList.contains('hidden')
+                    || (!guessScreen.classList.contains('hidden') && !currentNode.card_name))) {
+                    poolVisual.update(candidateCounts.get(currentNode));
+                }
+            };
+            motionToggle.addEventListener('click', () => {
+                animationsDisabled = !animationsDisabled;
+                try { window.localStorage?.setItem('mtg-guesser-motion', animationsDisabled ? 'off' : 'on'); } catch {}
+                syncMotionPreference();
+            });
+            systemMotion.addEventListener?.('change', syncMotionPreference);
+            syncMotionPreference();
+
             const animateState = (element, kind = 'step') => {
                 activeAnimations.get(element)?.cancel();
                 activeAnimations.delete(element);
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !element.animate) return;
+                if (isMotionReduced() || !element.animate) return;
                 const { frames, duration } = motion[kind];
                 const animation = element.animate(frames, {
                     duration, easing: 'cubic-bezier(.4, 0, .2, 1)',
@@ -1042,7 +1112,7 @@
                 setSymbolText(flavorText, beat.text);
                 flavorTransition.classList.remove('hidden');
                 showScreen(gameScreen);
-                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const reducedMotion = isMotionReduced();
                 flavorTimer = setTimeout(() => {
                     flavorTransition.classList.add('leaving');
                     flavorTimer = setTimeout(() => {

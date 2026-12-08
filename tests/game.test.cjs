@@ -27,7 +27,8 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
                 contains: name => classNames.has(name),
                 toggle(name, force) { force ? classNames.add(name) : classNames.delete(name); },
             },
-            children: [], style: {}, disabled: false,
+            children: [], style: {}, attributes: {}, disabled: false,
+            setAttribute(name, value) { this.attributes[name] = value; },
             get textContent() { return this.children.map(child => child.textContent).join(''); },
             set textContent(value) { this.children = value ? [{ textContent: value }] : []; },
             set innerHTML(value) { this.children = []; },
@@ -56,6 +57,7 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     elements['game-version'].value = version;
     vm.runInNewContext(script, {
         document: {
+            body: element(),
             getElementById: id => { assert.ok(elements[id], `Missing element: ${id}`); return elements[id]; },
             createElement: tagName => Object.assign(element(), { tagName }),
             createTextNode: textContent => ({ textContent }),
@@ -577,11 +579,11 @@ test('large pools stay bounded and converge to exact card counts before the fina
     game.click('start-button');
     const field = game.elements['card-pool-field'];
     assert.ok(field.children.length > 96 && field.children.length <= 480);
-    assert.match(game.text('pool-scale'), /shapes represent 40,000 cards/);
+    assert.ok(!html.includes('id="pool-scale"'));
+    assert.ok(!html.includes('shapes represent'));
     game.click('yes-button');
     game.flushTimers();
     assert.equal(field.children.length, 96);
-    assert.ok(!game.visible('pool-scale'));
     game.click('guess-back-button');
     game.flushTimers();
     assert.ok(field.children.length > 96 && field.children.length <= 480);
@@ -613,13 +615,14 @@ test('the final survivor flips to the card image, and back cancels a pending fli
     assert.ok(game.visible('card-pool-field'));
 });
 
-test('reduced motion updates the exact pool immediately and reveals without a flip', async () => {
+test('reduced motion removes the card field and reveals without a flip', async () => {
     const game = await loadGame(tree, 'v2', true);
     game.click('start-button');
     game.click('yes-button');
-    assert.equal(game.elements['card-pool-field'].children.length, 2);
+    assert.equal(game.elements['card-pool-field'].children.length, 0);
+    assert.ok(!game.visible('card-pool-field'));
     game.click('yes-button');
-    assert.equal(game.elements['card-pool-field'].children.length, 1);
+    assert.equal(game.elements['card-pool-field'].children.length, 0);
     assert.ok(!game.visible('card-pool-field'));
     assert.notEqual(game.elements['card-image'].style.visibility, 'hidden');
     assert.equal(game.animations.length, 0);
@@ -640,4 +643,37 @@ test('saved question explanations appear in V2 and remain hidden in V1', async (
     v1.click('start-button');
     assert.equal(v1.text('question-subtitle'), '');
     assert.ok(!v1.visible('question-subtitle'));
+});
+
+
+test('motion toggle cancels active animations and skips all future motion until reenabled', async () => {
+    const game = await loadGame();
+    game.click('start-button');
+    game.click('yes-button');
+    const pending = game.animations.filter(animation => !animation.cancelled);
+    game.click('motion-toggle');
+    assert.equal(game.text('motion-toggle-label'), 'Motion off');
+    assert.ok(!game.visible('card-pool-field'));
+    assert.equal(game.elements['card-pool-field'].children.length, 0);
+    assert.equal(game.elements['motion-toggle'].attributes['aria-pressed'], 'true');
+    assert.ok(pending.every(animation => animation.cancelled));
+    const count = game.animations.length;
+    game.click('yes-button');
+    game.flushTimers();
+    assert.equal(game.animations.length, count);
+    assert.notEqual(game.elements['card-image'].style.visibility, 'hidden');
+    game.click('guess-back-button');
+    game.click('motion-toggle');
+    assert.equal(game.text('motion-toggle-label'), 'Motion on');
+    assert.ok(game.visible('card-pool-field'));
+    assert.equal(game.elements['card-pool-field'].children.length, 2);
+    game.click('yes-button');
+    assert.ok(game.animations.length > count);
+});
+
+test('motion toggle follows system Reduce Motion and cannot override it', async () => {
+    const game = await loadGame(tree, 'v2', true);
+    assert.equal(game.text('motion-toggle-label'), 'Motion off');
+    assert.equal(game.elements['motion-toggle'].disabled, true);
+    assert.match(game.elements['motion-toggle'].attributes['aria-label'], /system Reduce Motion/);
 });
