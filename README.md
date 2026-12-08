@@ -12,6 +12,35 @@ guess count, and backtracking from the final guess and result screens.
 Counts include the answered questions plus the final card guess; backtracking
 removes superseded answers from that total.
 
+V2 now adopts the reviewed 13-tag recovery tree: **26 maximum questions before
+the final guess**, average 15.5279 across 34,919 Oracle records, and 285 records
+above 20 questions. The tree keeps the measured experimental partitions while
+using player-facing question text and saved explanations. The additions cover
+alliteration, multiple creatures, additional blockers, any-target damage,
+casting triggers, combat tricks, counterspell target types and payment options,
+non-damage life loss, and attack prevention. The four rejected umbrella/design
+questions and the `naming-scheme` alias remain excluded and documented in
+`config/tag-question-review.json`.
+
+The packaged tree is the saved result, not a fresh greedy reconstruction.
+Use `python3 scripts/pipeline.py improve` to refine it while retaining the
+incumbent. The adoption command validates every card route, maps approved tags
+to configured wording without changing the tree's partitions, regenerates
+flavor, and packages V2:
+
+```sh
+python3 scripts/pipeline.py adopt \
+  --candidate ../decision-tree-analysis/excluded-question-impact/specific-name-recovery/candidate-tree.json \
+  --source-report ../decision-tree-analysis/excluded-question-impact/specific-name-recovery/report.json \
+  --expected-max-depth 26
+```
+
+The original candidate/report paths are local experiment artifacts. The
+committed V2 tree, metrics, build provenance, approved wording and exclusion
+notes preserve the adopted result in a fresh checkout. Ordinary
+`pipeline.py build` still performs a new greedy build and may have different
+depths.
+
 V2 also asks about mana-production colors, fixed amounts of mana added,
 activation costs, and counts of written `cost: effect` abilities. Production
 colors use Scryfall's `produced_mana` possibilities, including conditional
@@ -368,6 +397,125 @@ this report mean records asked at least one name question, excluding duplicate
 records of a single name that need no name question.
 
 ### Data-backed questions and pool-specific combinations
+
+To experiment with every Oracle tag in the local snapshot, without changing
+the packaged game or curated question wording, run:
+
+```sh
+python3 scripts/experiment_all_tags.py --output ../decision-tree-analysis/all-tags-run
+```
+
+Use a new output directory. The experiment audits every published split whose
+smaller side is below 30%, ranks unused tags that improve its immediate balance,
+and compares identical search policies with current questions versus current
+questions plus all snapshot tags. It saves fresh greedy trees, paired local
+improvements of the published tree, and a refined fresh all-tag tree. By default,
+each local run examines the 120 deepest disjoint regions of at most 128 records,
+using six candidates, two lookahead levels, and exact search on pools of eight
+records or fewer. Flags with those settings' names adjust the search budget.
+
+`report.txt` and `report.json` record depth distributions, name-question exposure,
+input hashes, used tags, and a feasible upper bound alongside the unrestricted
+binary lower bound. Depths exclude the final guess. Every candidate is routed
+against every input record. Identical property signatures are reported separately;
+new tag orderings cannot distinguish those groups. This is a bounded experiment,
+not a proof of the global shallowest tree. It treats missing tag assignments as
+false and includes technical or naming-related tags without reviewing their UX.
+It does not generate arbitrary combinations of tags or modify exhaustive-search
+checkpoints.
+
+To spend more search effort on a saved experimental tree, use
+`--refine-baseline PATH` with larger `--max-pool`, `--regions`, `--width`, or
+`--lookahead` values. This mode saves a separate validated `candidate-tree.json`
+and before/after metrics. `--mask-cache PATH` can reuse a previous run's
+`current-masks.json`; the cache is accepted only when the question inputs match.
+
+To search for a small sufficient tag set, run `scripts/minimize_tag_set.py` with
+`--output` and `--mask-cache` pointing to a matching experiment cache. It tests
+all unused labels as regional single-tag completions, coalescing equivalent
+splits. `--prune-seed` can supply the earlier `all_tags_local-tree.json` to test
+combinations by repeatedly deleting tags from successful regional trees. The
+seed must preserve the published outer branches at the selected `--max-pool`
+boundary. The default target is a maximum of 22 questions before the final
+guess. A minimum-cover search minimizes shared tag labels across the measured
+regional options; its completion status is recorded separately from the
+unproven global minimum over all tree constructions. Candidate trees are
+validated against every card record and saved outside the published bundle.
+
+`scripts/refine_tag_set.py` independently tests deletions by rebuilding affected
+regions with all remaining tags. Its optional `--swap-candidates` JSON array
+tests replacing two selected labels with one alternative. `--allowlist` instead
+evaluates one explicit JSON array of labels. `scripts/tag_set_frontier.py`
+combines saved regional certificates from a minimization `--experiment` and
+optional `--extra-seeds`, reporting validated small sets for several maximum
+depth targets. These searches retain their scope and completion limits in the
+reports; failed bounded rebuilds do not prove that a tag is globally necessary.
+
+`scripts/experiment_tag_lookahead.py` runs a paired lookahead comparison with
+`--output` and a matching `--mask-cache`. Defaults compare levels two and three
+with candidate width six and exact completion at eight records, on the same
+56 published boundary regions with routes above 20 questions. It compares
+current questions, the recommended eight tags, and all unused tags, and tests
+all distinct single-tag partitions on the six deepest sampled regions. Reports
+subtract matched control gains when describing an increased tag advantage.
+Each eight-tag deletion is also tested at both levels. Compatible saved and
+shallower trees are retained; raw proposals are reported separately. More
+levels can be passed with `--levels`, and `--singleton-regions` changes the
+regional tag sample. The published game is not modified.
+
+To review the adopted questions alongside their card assignments, run
+`python3 scripts/build_tag_question_viewer.py`. This builds
+`../decision-tree-analysis/question-review/viewer.html` as a self-contained
+local viewer with embedded card text, the 13 adopted tag memberships, and the exact
+yes/no card pools at every added question in the packaged tree. It also keeps
+the four excluded categories available as clearly labeled reference groups. It
+validates every card route and displayed split before writing the file. Choose
+an actual tree occurrence or the entire dataset, search within the pool, or
+look up any card to inspect its faces and tag assignments. `--tree PATH` can
+instead show a historical experimental tree. Images load from Scryfall; card
+text and classifications work offline.
+Serve only this output directory with `python3 -m http.server 8766 --bind
+127.0.0.1 --directory ../decision-tree-analysis/question-review` and open
+`http://127.0.0.1:8766/viewer.html`, or open the HTML directly in a browser.
+
+#### Question review decision — December 7, 2026
+
+The user reviewed the proposed questions and rejected these four experimental
+tags as unsuitable for coherent, consistently answerable player questions:
+
+| Tag | Reason |
+|---|---|
+| `card-names` | Umbrella category with no single reliable yes/no wording. |
+| `cycle` | Requires knowledge of other cards and set design. |
+| `hate` | Broad and subjective classification of disruption and strategies. |
+| `staple-with-sets-mechanic` | Requires subjective familiarity and set-mechanic knowledge. |
+
+The same exclusion applies to the `naming-scheme` umbrella alias, which has
+identical assignments to `card-names` in the pinned snapshot. Record these
+decisions in `config/tag-question-review.json`. Practical follow-up experiments
+must exclude these labels; existing unrestricted experiments remain historical
+benchmarks and must not be treated as player-ready question sets. The four
+remaining proposals at that point were `army-in-a-can`, `cast-trigger`,
+`combat-trick`, and `prevent-attack`. The user subsequently approved building
+and committing the 26-question recovery option, including its 13 additions.
+Their approved wording and explanations are in `config/semantic-questions.json`;
+the adopted option and the exclusions are recorded together in
+`config/tag-question-review.json`. Other new replacements need independent
+review rather than automatic approval based on their split scores.
+
+In the controlled removal experiment (width six, three lookahead levels, exact
+completion at eight records, affected published pools up to 128 records), the
+historical eight-tag candidate has maximum depth 22 and 53 records above 20
+questions. Removing all four rejected categories simultaneously leaves maximum
+31 and 350 records above 20. A provisional mechanical replacement pool uses
+12 added tags and reaches maximum 27 with 306 records above 20; adding the
+specific `alliteration` name distinction uses 13 tags and reaches 26 with 285
+records above 20. All candidates were validated against all 34,919 records.
+These are achieved results, not global optimality bounds, and exclude the final
+guess. Full reports are under
+`../decision-tree-analysis/excluded-question-impact/`. The original removal
+experiment did not change the packaged game. After approval, the 26-question
+option was adopted into V2 as described above; V1 remains frozen.
 
 The semantic configuration adds 50 questions from existing Oracle tags for
 repeatable token categories, blocking triggers, alternative/additional casting

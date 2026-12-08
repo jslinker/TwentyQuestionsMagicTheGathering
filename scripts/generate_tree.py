@@ -7,6 +7,7 @@ from collections import Counter
 from itertools import combinations
 from pathlib import Path
 from question_combinations import make_combination_questions, ManaValueGroups, evaluate_card_test, joined
+from question_review import validate_question_tags, annotate_question_metadata
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CARD_DATA_FILE = ROOT / "data" / "card-data.json"
@@ -427,6 +428,7 @@ def load_semantic_questions(snapshot_path, config_path):
     configured_questions = config.get("questions")
     if not isinstance(configured_questions, list) or not configured_questions:
         raise ValueError(f"{config_path} has no non-empty 'questions' array")
+    validate_question_tags(entry.get('tag') for entry in configured_questions)
 
     oracle_ids_by_tag = {}
     for row in tag_rows:
@@ -876,6 +878,7 @@ def main():
     })
 
     if args.version == "v2":
+        annotate_question_metadata(tree, json.loads(args.semantic_config.read_text())["questions"])
         annotate_flavor(tree)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as file:

@@ -129,6 +129,9 @@ def package_site(snapshot):
     }
     if metrics.get("local_improvement"):
         build_info["inputs"]["local_optimizer_sha256"] = sha256_file(SCRIPTS_DIR / "improve_v2.py")
+    if metrics.get("candidate_adoption"):
+        build_info["inputs"]["candidate_adopter_sha256"] = sha256_file(SCRIPTS_DIR / "promote_tag_candidate.py")
+        build_info["inputs"]["question_review_sha256"] = sha256_file(CONFIG_DIR / "tag-question-review.json")
     write_json(ROOT / "build-info-v2.json", build_info, indent=2)
 
     verify_site()
@@ -269,6 +272,12 @@ def parse_args():
     build_parser = subparsers.add_parser("build", help="build and package from local inputs")
     build_parser.add_argument("--snapshot", type=Path)
 
+    adopt_parser = subparsers.add_parser("adopt", help="validate and package a saved approved tag candidate")
+    adopt_parser.add_argument("--candidate", type=Path, required=True)
+    adopt_parser.add_argument("--snapshot", type=Path)
+    adopt_parser.add_argument("--source-report", type=Path)
+    adopt_parser.add_argument("--expected-max-depth", type=int)
+
     improve_parser = subparsers.add_parser("improve", help="improve a saved V2 tree locally and package it")
     improve_parser.add_argument("--baseline", type=Path, default=ROOT / "decision-tree-v2.json")
     improve_parser.add_argument("--width", type=int, default=6)
@@ -295,6 +304,10 @@ def main():
             build(refresh(args.transport, tags_only=True))
         elif args.action == "build":
             build(args.snapshot)
+        elif args.action == "adopt":
+            from promote_tag_candidate import adopt_candidate
+            adopt_candidate(args.candidate,snapshot=args.snapshot,source_report=args.source_report,
+                            expected_max_depth=args.expected_max_depth)
         elif args.action == "improve":
             command = [sys.executable, SCRIPTS_DIR / "improve_v2.py", "--baseline", args.baseline]
             for option in ("width", "lookahead", "exact_limit", "max_pool", "regions", "passes"):

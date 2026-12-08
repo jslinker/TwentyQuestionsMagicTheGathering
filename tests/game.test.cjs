@@ -624,3 +624,20 @@ test('reduced motion updates the exact pool immediately and reveals without a fl
     assert.notEqual(game.elements['card-image'].style.visibility, 'hidden');
     assert.equal(game.animations.length, 0);
 });
+
+
+test('saved question explanations appear in V2 and remain hidden in V1', async () => {
+    const data = {
+        question: 'Does its name repeat a starting letter or sound across words?',
+        explanation: 'Repeated initial letters or sounds count; ignore capitalization.',
+        yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' },
+    };
+    const v2 = await loadGame(data, 'v2');
+    v2.click('start-button');
+    assert.equal(v2.text('question-subtitle'), data.explanation);
+    assert.ok(v2.visible('question-subtitle'));
+    const v1 = await loadGame(data, 'v1');
+    v1.click('start-button');
+    assert.equal(v1.text('question-subtitle'), '');
+    assert.ok(!v1.visible('question-subtitle'));
+});

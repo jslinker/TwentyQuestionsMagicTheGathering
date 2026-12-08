@@ -1,13 +1,14 @@
 {
-  "built_at": "2026-12-07T01:34:44.196797Z",
+  "built_at": "2026-12-08T04:25:39.075261Z",
   "tag_snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
   "inputs": {
     "card_data_sha256": "4b54c0c310fb692e0499e1bd328ff557cb03db8cd5c3c5e5a522c9ffb365045b",
     "oracle_tags_sha256": "ea0dfbfc60850179dd7ac468b7b4da7764b995192c6f2a5161c9287337bc487c",
-    "semantic_questions_sha256": "70233123ff114853b4adfdebcef7952a690a829cdfaa8fcde91366f03283fc35",
-    "generator_sha256": "fe0d12ba30492e7c23eab70978fec97f77c7e69c6d282a1df686ab78c09d5612",
+    "semantic_questions_sha256": "12c7d5932b0a29c3423f8d44abe21306a6d13bbc90761613528d7a08fb6d9d23",
+    "generator_sha256": "57c14e438b9e8dd04aa476deea79497c7cc91b5e7195c2729db91695bcee08e2",
     "question_combinations_sha256": "1842252b96b44e34b100a257d69b313513ea0c0d49ba0615685256d58267be3c",
-    "local_optimizer_sha256": "04096689c93ffcda5364e447e0737be4ae08a0cba1b59145532fca84b1a24fca"
+    "candidate_adopter_sha256": "85292dba7055909233c0774fd9f80233c92af0fe0f4df2d372dac8e654448399",
+    "question_review_sha256": "accb4ec402fbfe815161e24625c4afc3c1412456225bb88aa10cee2cd717a783"
   },
   "tree_metrics": {
     "represented_records": 34919,
@@ -16,9 +17,9 @@
     "single_card_leaves": 34904,
     "ambiguous_records": 0,
     "largest_leaf": 1,
-    "minimum_depth": 10,
-    "maximum_depth": 31,
-    "average_depth": 15.5558,
+    "minimum_depth": 11,
+    "maximum_depth": 26,
+    "average_depth": 15.5279,
     "median_depth": 15,
     "p90_depth": 17,
     "leaf_sizes": {
@@ -28,8 +29,8 @@
     "card_data": "card-data.json",
     "included_records": 34919,
     "excluded_records": 4493,
-    "available_questions": 2136,
-    "questions_used": 2159,
+    "available_questions": 2149,
+    "questions_used": 2143,
     "semantic_provenance": {
       "snapshot": "oracle-tags-snapshot-20261206-140337Z.json",
       "snapshot_metadata": {
@@ -46,43 +47,41 @@
         "unique_oracle_id_count": 36575
       },
       "config": "semantic-questions.json",
-      "config_version": 6,
-      "semantic_question_count": 107
+      "config_version": 7,
+      "semantic_question_count": 120
     },
     "semantic_phase": {
       "represented_records": 34919,
-      "decision_nodes": 33153,
-      "leaf_count": 33154,
-      "single_card_leaves": 32171,
-      "ambiguous_records": 2737,
-      "largest_leaf": 31,
-      "minimum_depth": 10,
-      "maximum_depth": 26,
-      "average_depth": 15.42,
+      "decision_nodes": 33287,
+      "leaf_count": 33288,
+      "single_card_leaves": 32338,
+      "ambiguous_records": 2570,
+      "largest_leaf": 12,
+      "minimum_depth": 11,
+      "maximum_depth": 25,
+      "average_depth": 15.4063,
       "median_depth": 15,
       "p90_depth": 17,
       "leaf_sizes": {
-        "1": 32171,
-        "2": 658,
-        "3": 170,
-        "4": 64,
-        "5": 32,
-        "6": 13,
-        "7": 18,
-        "8": 9,
-        "9": 7,
-        "10": 3,
-        "11": 3,
-        "12": 4,
-        "14": 1,
-        "31": 1
+        "1": 32338,
+        "2": 649,
+        "3": 161,
+        "4": 63,
+        "5": 21,
+        "6": 14,
+        "7": 21,
+        "8": 8,
+        "9": 3,
+        "10": 4,
+        "11": 2,
+        "12": 4
       }
     },
     "name_fallback": {
-      "semantic_fallback_leaves": 983,
-      "records_entering_name_phase": 2737,
-      "distinct_names_entering_name_phase": 2733,
-      "name_question_nodes": 1750
+      "semantic_fallback_leaves": 950,
+      "records_entering_name_phase": 2570,
+      "distinct_names_entering_name_phase": 2566,
+      "name_question_nodes": 1616
     },
     "mana_value_group_family": {
       "values": [
@@ -110,1787 +109,785 @@
     },
     "semantic_questions": [
       {
+        "tag": "removal",
         "question": "Can it remove a permanent from the battlefield?",
         "matching_included_records": 6634,
         "used_in_tree": true
       },
       {
+        "tag": "spot-removal",
         "question": "Can it remove a single permanent?",
         "matching_included_records": 5548,
         "used_in_tree": true
       },
       {
+        "tag": "removal-creature",
         "question": "Can it remove a creature?",
         "matching_included_records": 5668,
         "used_in_tree": true
       },
       {
+        "tag": "draw",
         "question": "Can it cause you to draw one or more cards?",
         "matching_included_records": 4497,
         "used_in_tree": true
       },
       {
+        "tag": "cantrip",
         "question": "Does it draw a card as it resolves or enters?",
         "matching_included_records": 687,
         "used_in_tree": true
       },
       {
+        "tag": "burn",
         "question": "Can it deal noncombat damage?",
         "matching_included_records": 3151,
         "used_in_tree": true
       },
       {
+        "tag": "recursion",
         "question": "Can it let you reuse a card from a graveyard?",
         "matching_included_records": 2328,
         "used_in_tree": true
       },
       {
+        "tag": "ramp",
         "question": "Can it increase the mana available to you on this or a later turn?",
         "matching_included_records": 2431,
         "used_in_tree": true
       },
       {
+        "tag": "land-ramp",
         "question": "Can it put additional lands onto the battlefield?",
         "matching_included_records": 656,
         "used_in_tree": true
       },
       {
+        "tag": "lifegain",
         "question": "Can it cause you to gain life?",
         "matching_included_records": 2741,
         "used_in_tree": true
       },
       {
+        "tag": "sacrifice-outlet",
         "question": "Can it let you sacrifice another permanent you control?",
         "matching_included_records": 1530,
         "used_in_tree": true
       },
       {
+        "tag": "sacrifice-self",
         "question": "Can it sacrifice itself as a cost or effect?",
         "matching_included_records": 1420,
         "used_in_tree": true
       },
       {
+        "tag": "tutor",
         "question": "Can it search a library for a card?",
         "matching_included_records": 1215,
         "used_in_tree": true
       },
       {
+        "tag": "sweeper",
         "question": "Can it remove multiple permanents at once?",
         "matching_included_records": 974,
         "used_in_tree": true
       },
       {
+        "tag": "discard",
         "question": "Can it make an opponent discard a card?",
         "matching_included_records": 602,
         "used_in_tree": true
       },
       {
+        "tag": "discard-outlet",
         "question": "Does it let you discard your own cards?",
         "matching_included_records": 1385,
         "used_in_tree": true
       },
       {
+        "tag": "counterspell",
         "question": "Can it counter a spell or ability?",
         "matching_included_records": 565,
         "used_in_tree": true
       },
       {
+        "tag": "mill",
         "question": "Can it mill cards from a library?",
         "matching_included_records": 1356,
         "used_in_tree": true
       },
       {
+        "tag": "graveyard-hate",
         "question": "Can it remove or shut down cards in a graveyard?",
         "matching_included_records": 444,
         "used_in_tree": true
       },
       {
+        "tag": "flicker",
         "question": "Can it exile a permanent and then return it to the battlefield?",
         "matching_included_records": 210,
         "used_in_tree": true
       },
       {
+        "tag": "repeatable-token-generator",
         "question": "Can it repeatedly create tokens?",
         "matching_included_records": 1974,
         "used_in_tree": true
       },
       {
+        "tag": "mana-rock",
         "question": "Is it a noncreature artifact that produces additional mana?",
         "matching_included_records": 400,
         "used_in_tree": true
       },
       {
+        "tag": "bounce",
         "question": "Can it return a permanent from the battlefield to its owner’s hand?",
         "matching_included_records": 959,
         "used_in_tree": true
       },
       {
+        "tag": "rainbow-land",
         "question": "Is it a land that can produce mana of any color?",
         "matching_included_records": 117,
         "used_in_tree": true
       },
       {
+        "tag": "fetchland",
         "question": "Is it a land that can sacrifice itself to search for another land?",
         "matching_included_records": 56,
         "used_in_tree": false
       },
       {
+        "tag": "multiple-targets",
         "question": "Can it target more than one object or player?",
         "matching_included_records": 1561,
         "used_in_tree": true
       },
       {
+        "tag": "damage-prevention",
         "question": "Can it prevent damage?",
         "matching_included_records": 603,
         "used_in_tree": true
       },
       {
+        "tag": "untapper",
         "question": "Can it untap a permanent?",
         "matching_included_records": 781,
         "used_in_tree": true
       },
       {
+        "tag": "power-boost-to-all",
         "question": "Can it increase the power of multiple creatures?",
         "matching_included_records": 1304,
         "used_in_tree": true
       },
       {
+        "tag": "removal-destroy",
         "question": "Can it destroy a permanent?",
         "matching_included_records": 1787,
         "used_in_tree": true
       },
       {
+        "tag": "control-changing-effects",
         "question": "Can it change who controls a permanent?",
         "matching_included_records": 853,
         "used_in_tree": true
       },
       {
+        "tag": "counters-matter",
         "question": "Does it care about counters on a card, permanent, or player?",
         "matching_included_records": 1523,
         "used_in_tree": true
       },
       {
+        "tag": "kindred",
         "question": "Does it care about a creature type?",
         "matching_included_records": 2930,
         "used_in_tree": true
       },
       {
+        "tag": "single-target-instant-sorcery",
         "question": "Is it an instant or sorcery that targets exactly one object or player?",
         "matching_included_records": 4724,
         "used_in_tree": true
       },
       {
+        "tag": "type-change",
         "question": "Can it change a permanent’s card type or subtype?",
         "matching_included_records": 1354,
         "used_in_tree": true
       },
       {
+        "tag": "protection",
         "question": "Can it protect a permanent you control?",
         "matching_included_records": 1246,
         "used_in_tree": true
       },
       {
+        "tag": "life-payment",
         "question": "Does it involve paying life?",
         "matching_included_records": 828,
         "used_in_tree": true
       },
       {
+        "tag": "tapper",
         "question": "Can it tap a permanent?",
         "matching_included_records": 740,
         "used_in_tree": true
       },
       {
+        "tag": "planeswalker-removal",
         "question": "Can it remove a planeswalker?",
         "matching_included_records": 2022,
         "used_in_tree": true
       },
       {
+        "tag": "gives-pp-counters",
         "question": "Can it put +1/+1 counters on one or more permanents?",
         "matching_included_records": 1728,
         "used_in_tree": true
       },
       {
+        "tag": "power-matters",
         "question": "Does its rules text care about a creature’s power?",
         "matching_included_records": 1601,
         "used_in_tree": true
       },
       {
+        "tag": "burn-player",
         "question": "Can it deal noncombat damage to a player?",
         "matching_included_records": 1904,
         "used_in_tree": true
       },
       {
+        "tag": "mana-filter",
         "question": "Can it convert one type or color of mana into another?",
         "matching_included_records": 230,
         "used_in_tree": true
       },
       {
+        "tag": "mana-value-matters",
         "question": "Does its rules text refer to mana value?",
         "matching_included_records": 1038,
         "used_in_tree": true
       },
       {
+        "tag": "gives-trample",
         "question": "Can it grant trample?",
         "matching_included_records": 526,
         "used_in_tree": true
       },
       {
+        "tag": "gives-flying",
         "question": "Can it grant flying?",
         "matching_included_records": 482,
         "used_in_tree": true
       },
       {
+        "tag": "gives-first-strike",
         "question": "Can it grant first strike?",
         "matching_included_records": 284,
         "used_in_tree": true
       },
       {
+        "tag": "gives-haste",
         "question": "Can it grant haste?",
         "matching_included_records": 700,
         "used_in_tree": true
       },
       {
+        "tag": "death-trigger",
         "question": "Does it have an ability that triggers when a creature dies?",
         "matching_included_records": 1649,
         "used_in_tree": true
       },
       {
+        "tag": "attack-trigger",
         "question": "Does it have an ability that triggers when a creature attacks?",
         "matching_included_records": 2272,
         "used_in_tree": true
       },
       {
+        "tag": "enchantment-removal",
         "question": "Can it remove an enchantment?",
         "matching_included_records": 1072,
         "used_in_tree": true
       },
       {
+        "tag": "artifact-removal",
         "question": "Can it remove an artifact?",
         "matching_included_records": 1231,
         "used_in_tree": true
       },
       {
+        "tag": "tapland",
         "question": "Is it a land that enters tapped?",
         "matching_included_records": 519,
         "used_in_tree": true
       },
       {
+        "tag": "copy",
         "question": "Can it copy a spell, ability, or permanent?",
         "matching_included_records": 1098,
         "used_in_tree": true
       },
       {
+        "tag": "cost-reducer",
         "question": "Can it reduce the cost of a spell?",
         "matching_included_records": 371,
         "used_in_tree": true
       },
       {
+        "tag": "peek-hand",
         "question": "Can it let you look at an opponent’s hand?",
         "matching_included_records": 243,
         "used_in_tree": true
       },
       {
+        "tag": "removal-exile",
         "question": "Can it exile a permanent from the battlefield?",
         "matching_included_records": 609,
         "used_in_tree": true
       },
       {
+        "tag": "repeatable-creature-tokens",
         "question": "Can it repeatedly create creature tokens?",
         "matching_included_records": 1531,
         "used_in_tree": true
       },
       {
+        "tag": "repeatable-artifact-tokens",
         "question": "Can it repeatedly create artifact tokens?",
         "matching_included_records": 630,
         "used_in_tree": true
       },
       {
+        "tag": "repeatable-enchantment-tokens",
         "question": "Can it repeatedly create enchantment tokens?",
         "matching_included_records": 28,
         "used_in_tree": false
       },
       {
+        "tag": "repeatable-land-tokens",
         "question": "Can it repeatedly create land tokens?",
         "matching_included_records": 6,
         "used_in_tree": false
       },
       {
+        "tag": "repeatable-noncreature-tokens",
         "question": "Can it repeatedly create noncreature tokens?",
         "matching_included_records": 482,
         "used_in_tree": false
       },
       {
+        "tag": "donate-token",
         "question": "Can it create tokens under an opponent’s control?",
         "matching_included_records": 189,
         "used_in_tree": true
       },
       {
+        "tag": "creates-token-of-a-card",
         "question": "Can it create a token version of a specific card?",
         "matching_included_records": 84,
         "used_in_tree": false
       },
       {
+        "tag": "temporary-token",
         "question": "Can it create a token that is later sacrificed or exiled?",
         "matching_included_records": 219,
         "used_in_tree": true
       },
       {
+        "tag": "token-doubler",
         "question": "Can it multiply the number of tokens created?",
         "matching_included_records": 19,
         "used_in_tree": false
       },
       {
+        "tag": "block-trigger",
         "question": "Does it have an ability that triggers when a creature blocks or becomes blocked?",
         "matching_included_records": 416,
         "used_in_tree": true
       },
       {
+        "tag": "unblocked-trigger",
         "question": "Does it have an ability that triggers when a creature is not blocked?",
         "matching_included_records": 43,
         "used_in_tree": false
       },
       {
+        "tag": "alternative-cost",
         "question": "Does it have an alternative casting cost?",
         "matching_included_records": 1330,
         "used_in_tree": true
       },
       {
+        "tag": "additional-cost",
         "question": "Does it have an additional casting cost?",
         "matching_included_records": 897,
         "used_in_tree": true
       },
       {
+        "tag": "alternate-cost-bounce",
         "question": "Can returning permanents to your hand let you cast it for less or no mana?",
         "matching_included_records": 40,
         "used_in_tree": false
       },
       {
+        "tag": "alternate-cost-life",
         "question": "Can paying life let you cast it for less or no mana?",
         "matching_included_records": 48,
         "used_in_tree": false
       },
       {
+        "tag": "alternate-cost-sacrifice",
         "question": "Can sacrificing permanents let you cast it for less or no mana?",
         "matching_included_records": 57,
         "used_in_tree": true
       },
       {
+        "tag": "alternate-cost-tap-creature",
         "question": "Can tapping creatures help pay for casting it?",
         "matching_included_records": 112,
         "used_in_tree": false
       },
       {
+        "tag": "draw-engine",
         "question": "Can it provide repeated card draw over time?",
         "matching_included_records": 1688,
         "used_in_tree": true
       },
       {
+        "tag": "burst-draw",
         "question": "Can it provide a burst of card draw that increases your hand size?",
         "matching_included_records": 668,
         "used_in_tree": true
       },
       {
+        "tag": "cast-from-graveyard",
         "question": "Can it let you cast a spell from a graveyard?",
         "matching_included_records": 154,
         "used_in_tree": true
       },
       {
+        "tag": "reanimate",
         "question": "Can it bring a permanent card from a graveyard onto the battlefield?",
         "matching_included_records": 1108,
         "used_in_tree": true
       },
       {
+        "tag": "reanimate-creature",
         "question": "Can it return a creature card from a graveyard to the battlefield?",
         "matching_included_records": 552,
         "used_in_tree": true
       },
       {
+        "tag": "reanimate-artifact",
         "question": "Can it return an artifact card from a graveyard to the battlefield?",
         "matching_included_records": 76,
         "used_in_tree": true
       },
       {
+        "tag": "reanimate-enchantment",
         "question": "Can it return an enchantment card from a graveyard to the battlefield?",
         "matching_included_records": 34,
         "used_in_tree": true
       },
       {
+        "tag": "reanimate-land",
         "question": "Can it return a land card from a graveyard to the battlefield?",
         "matching_included_records": 73,
         "used_in_tree": false
       },
       {
+        "tag": "reanimate-planeswalker",
         "question": "Can it return a planeswalker card from a graveyard to the battlefield?",
         "matching_included_records": 21,
         "used_in_tree": false
       },
       {
+        "tag": "reanimate-self",
         "question": "Can it return itself from a graveyard to the battlefield?",
         "matching_included_records": 277,
         "used_in_tree": false
       },
       {
+        "tag": "reanimate-from-opponent",
         "question": "Can it return a card from an opponent’s graveyard to the battlefield?",
         "matching_included_records": 142,
         "used_in_tree": false
       },
       {
+        "tag": "mass-reanimation",
         "question": "Can it return a whole group of cards from graveyards to the battlefield?",
         "matching_included_records": 76,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth",
         "question": "Can it return another card from your graveyard to your hand?",
         "matching_included_records": 693,
         "used_in_tree": true
       },
       {
+        "tag": "regrowth-creature",
         "question": "Can it return a creature card from your graveyard to your hand?",
         "matching_included_records": 342,
         "used_in_tree": true
       },
       {
+        "tag": "regrowth-artifact",
         "question": "Can it return an artifact card from your graveyard to your hand?",
         "matching_included_records": 73,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth-enchantment",
         "question": "Can it return an enchantment card from your graveyard to your hand?",
         "matching_included_records": 43,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth-land",
         "question": "Can it return a land card from your graveyard to your hand?",
         "matching_included_records": 43,
         "used_in_tree": true
       },
       {
+        "tag": "regrowth-instant",
         "question": "Can it return an instant card from your graveyard to your hand?",
         "matching_included_records": 77,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth-sorcery",
         "question": "Can it return a sorcery card from your graveyard to your hand?",
         "matching_included_records": 78,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth-planeswalker",
         "question": "Can it return a planeswalker card from your graveyard to your hand?",
         "matching_included_records": 64,
         "used_in_tree": false
       },
       {
+        "tag": "regrowth-self",
         "question": "Can it return itself from a graveyard to your hand?",
         "matching_included_records": 200,
         "used_in_tree": false
       },
       {
+        "tag": "restock",
         "question": "Can it return cards from a graveyard to a library?",
         "matching_included_records": 234,
         "used_in_tree": false
       },
       {
+        "tag": "restock-to-top",
         "question": "Can it put a card from your graveyard on top of your library?",
         "matching_included_records": 65,
         "used_in_tree": false
       },
       {
+        "tag": "restock-to-bottom",
         "question": "Can it put a card from your graveyard on the bottom of your library?",
         "matching_included_records": 48,
         "used_in_tree": false
       },
       {
+        "tag": "restock-all",
         "question": "Can it put your entire graveyard into your library?",
         "matching_included_records": 45,
         "used_in_tree": false
       },
       {
+        "tag": "recursion-self",
         "question": "Can it let you reuse itself from a graveyard?",
         "matching_included_records": 535,
         "used_in_tree": true
       },
       {
+        "tag": "peek-library",
         "question": "Can it let you look at cards on top of a library?",
         "matching_included_records": 1060,
         "used_in_tree": true
       },
       {
+        "tag": "precognition",
         "question": "Can it let you look at the top card of your library at any time?",
         "matching_included_records": 61,
         "used_in_tree": false
       },
       {
+        "tag": "impulse",
         "question": "Can it look through the top cards of a library to select cards?",
         "matching_included_records": 596,
         "used_in_tree": true
       },
       {
+        "tag": "soothsaying",
         "question": "Can it let you look at and rearrange the top cards of a library?",
         "matching_included_records": 37,
         "used_in_tree": false
       },
       {
+        "tag": "catalog",
         "question": "Can it have you draw two cards, then discard a card?",
         "matching_included_records": 52,
         "used_in_tree": true
       },
       {
+        "tag": "probe",
         "question": "Can it have you draw three cards, then discard two cards?",
         "matching_included_records": 7,
         "used_in_tree": false
       },
       {
+        "tag": "sift",
         "question": "Can it have you draw three cards, then discard a card?",
         "matching_included_records": 17,
         "used_in_tree": true
+      },
+      {
+        "tag": "alliteration",
+        "question": "Does its name repeat a starting letter or sound across words?",
+        "matching_included_records": 4504,
+        "used_in_tree": true
+      },
+      {
+        "tag": "army-in-a-can",
+        "question": "Can one copy of this card give you two or more creatures, counting the card itself?",
+        "matching_included_records": 953,
+        "used_in_tree": true
+      },
+      {
+        "tag": "block-additional",
+        "question": "Can it let a creature block more than one attacker?",
+        "matching_included_records": 40,
+        "used_in_tree": true
+      },
+      {
+        "tag": "burn-any",
+        "question": "Can it deal damage to any target?",
+        "matching_included_records": 885,
+        "used_in_tree": true
+      },
+      {
+        "tag": "cast-trigger",
+        "question": "Does it have or grant an ability that triggers when a spell is cast?",
+        "matching_included_records": 1839,
+        "used_in_tree": true
+      },
+      {
+        "tag": "combat-trick",
+        "question": "Can it help a creature survive combat or deal more combat damage?",
+        "matching_included_records": 1418,
+        "used_in_tree": true
+      },
+      {
+        "tag": "counterspell-creature",
+        "question": "Does its counterspell effect specifically mention creature spells?",
+        "matching_included_records": 51,
+        "used_in_tree": true
+      },
+      {
+        "tag": "counterspell-instant",
+        "question": "Does its counterspell effect specifically mention instant spells?",
+        "matching_included_records": 30,
+        "used_in_tree": true
+      },
+      {
+        "tag": "counterspell-noncreature",
+        "question": "Does its counterspell effect specifically mention noncreature spells?",
+        "matching_included_records": 37,
+        "used_in_tree": true
+      },
+      {
+        "tag": "counterspell-soft",
+        "question": "Can the other player stop its counterspell effect by paying a cost?",
+        "matching_included_records": 143,
+        "used_in_tree": true
+      },
+      {
+        "tag": "counterspell-sorcery",
+        "question": "Does its counterspell effect specifically mention sorcery spells?",
+        "matching_included_records": 28,
+        "used_in_tree": true
+      },
+      {
+        "tag": "opponent-loses-life",
+        "question": "Can it make an opponent lose life without dealing damage?",
+        "matching_included_records": 902,
+        "used_in_tree": true
+      },
+      {
+        "tag": "prevent-attack",
+        "question": "Can it make one or more creatures unable to attack?",
+        "matching_included_records": 160,
+        "used_in_tree": true
       }
     ],
-    "local_improvement": {
-      "baseline_sha256": "cd4d51767ea4d32c853fefe02040fc58fca2eab84bd5ee1c4e35673ddd326a95",
+    "candidate_adoption": {
+      "candidate_sha256": "2d2ca60ba9078ea84163bfd6fba0878257fa9755d75314e80e23bf6c3bf98724",
+      "baseline_sha256": "55ec855b3c4eeb24380002513b6189dcc3ab94d03996aad4423ed715eb6ed089",
       "baseline_metrics": {
         "represented_records": 34919,
-        "decision_nodes": 34907,
-        "leaf_count": 34908,
-        "single_card_leaves": 34908,
+        "decision_nodes": 34903,
+        "leaf_count": 34904,
+        "single_card_leaves": 34904,
         "ambiguous_records": 0,
         "largest_leaf": 1,
         "minimum_depth": 10,
-        "maximum_depth": 36,
-        "average_depth": 15.7249,
+        "maximum_depth": 31,
+        "average_depth": 15.5558,
         "median_depth": 15,
         "p90_depth": 17,
         "leaf_sizes": {
-          "1": 34908
+          "1": 34904
         }
       },
-      "objective": "leaf-depth histogram, deepest first",
-      "width": 6,
-      "lookahead": 2,
-      "exact_limit": 7,
-      "max_pool": 128,
-      "regions": 60,
-      "passes": 3,
-      "property_combinations": {
-        "atom_limit": 12,
-        "beam_width": 8,
-        "max_terms": 3,
-        "pools": 366732,
-        "mask_combinations_tested": 25042440,
-        "candidates_emitted": 2493514
+      "added_tags": [
+        "alliteration",
+        "army-in-a-can",
+        "block-additional",
+        "burn-any",
+        "cast-trigger",
+        "combat-trick",
+        "counterspell-creature",
+        "counterspell-instant",
+        "counterspell-noncreature",
+        "counterspell-soft",
+        "counterspell-sorcery",
+        "opponent-loses-life",
+        "prevent-attack"
+      ],
+      "excluded_tags": [
+        "card-names",
+        "cycle",
+        "hate",
+        "naming-scheme",
+        "staple-with-sets-mechanic"
+      ],
+      "card_routes_validated": 34919,
+      "preserved_candidate_partitions": true,
+      "expected_maximum_depth": 26,
+      "optimizer_settings": {
+        "seed": "../decision-tree-analysis/tag-lookahead/recommended_eight-lookahead-3-tree.json",
+        "mask_cache": "../decision-tree-analysis/all-tags-expanded-refinement/current-masks.json",
+        "output": "../decision-tree-analysis/excluded-question-impact/specific-name-recovery",
+        "max_pool": 128,
+        "target_depth": 22,
+        "width": 6,
+        "lookahead": 3,
+        "exact_limit": 8,
+        "allowlist": "../decision-tree-analysis/excluded-question-impact/with-specific-name-question.json",
+        "swap_candidates": null
       },
-      "accepted": [
-        {
-          "pass": 1,
-          "path": "NYYNYNYY",
-          "records": 70,
-          "height_before": 28,
-          "height_after": 22
-        },
-        {
-          "pass": 1,
-          "path": "NNNYNYYYY",
-          "records": 64,
-          "height_before": 21,
-          "height_after": 15
-        },
-        {
-          "pass": 1,
-          "path": "NNNYNYYYN",
-          "records": 86,
-          "height_before": 21,
-          "height_after": 17
-        },
-        {
-          "pass": 1,
-          "path": "NYYNNNNYNN",
-          "records": 98,
-          "height_before": 20,
-          "height_after": 18
-        },
-        {
-          "pass": 1,
-          "path": "NYYNNNYNN",
-          "records": 96,
-          "height_before": 20,
-          "height_after": 12
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYYYNY",
-          "records": 101,
-          "height_before": 20,
-          "height_after": 15
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNYY",
-          "records": 71,
-          "height_before": 19,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYYNNYNNNNY",
-          "records": 64,
-          "height_before": 17,
-          "height_after": 16
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYNYNN",
-          "records": 108,
-          "height_before": 18,
-          "height_after": 17
-        },
-        {
-          "pass": 1,
-          "path": "NYYNNNNNNY",
-          "records": 87,
-          "height_before": 17,
-          "height_after": 15
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNYNY",
-          "records": 52,
-          "height_before": 17,
-          "height_after": 10
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYYNYY",
-          "records": 77,
-          "height_before": 17,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYYNYYYY",
-          "records": 60,
-          "height_before": 18,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "NYYNYYNNY",
-          "records": 55,
-          "height_before": 17,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYYYY",
-          "records": 110,
-          "height_before": 18,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "YYYNNYNNNNN",
-          "records": 111,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYYNNYNNNY",
-          "records": 66,
-          "height_before": 16,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYNYYYNNNY",
-          "records": 68,
-          "height_before": 16,
-          "height_after": 10
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYNNNYY",
-          "records": 65,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYNYNY",
-          "records": 36,
-          "height_before": 16,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNNNNN",
-          "records": 99,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NNNYYYNYY",
-          "records": 75,
-          "height_before": 16,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYNYNYNYNY",
-          "records": 74,
-          "height_before": 15,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "NNNNNYNYY",
-          "records": 64,
-          "height_before": 15,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNYNN",
-          "records": 115,
-          "height_before": 14,
-          "height_after": 12
-        },
-        {
-          "pass": 1,
-          "path": "NYNNNNYYY",
-          "records": 63,
-          "height_before": 15,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "NNNNNNYYY",
-          "records": 121,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYYYYNNNY",
-          "records": 82,
-          "height_before": 15,
-          "height_after": 10
-        },
-        {
-          "pass": 1,
-          "path": "YYNYNYNYY",
-          "records": 87,
-          "height_before": 15,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "YYNYYYYNY",
-          "records": 65,
-          "height_before": 15,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "YNNNNYYYY",
-          "records": 50,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYYNYYYN",
-          "records": 89,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYYYN",
-          "records": 94,
-          "height_before": 15,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYNNNYN",
-          "records": 81,
-          "height_before": 13,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "YNYYYNNYNN",
-          "records": 112,
-          "height_before": 13,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "YYYNYYYNNNN",
-          "records": 103,
-          "height_before": 12,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNNYNN",
-          "records": 107,
-          "height_before": 12,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "NNNNNNYNN",
-          "records": 116,
-          "height_before": 14,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "YYNYNYNYNN",
-          "records": 118,
-          "height_before": 13,
-          "height_after": 9
-        },
-        {
-          "pass": 1,
-          "path": "NYNYYYYYN",
-          "records": 107,
-          "height_before": 14,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "NNYNYNNYN",
-          "records": 115,
-          "height_before": 14,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "YYYNNNNN",
-          "records": 110,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NNYNYNYYN",
-          "records": 124,
-          "height_before": 14,
-          "height_after": 9
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNNYNY",
-          "records": 37,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 1,
-          "path": "YYYYYNNNNN",
-          "records": 83,
-          "height_before": 13,
-          "height_after": 8
-        },
-        {
-          "pass": 1,
-          "path": "YYYNNYNNY",
-          "records": 84,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YNNNNNNYN",
-          "records": 79,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "NYYNYNYN",
-          "records": 75,
-          "height_before": 15,
-          "height_after": 14
-        },
-        {
-          "pass": 1,
-          "path": "YYNNYNNN",
-          "records": 120,
-          "height_before": 15,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "YNYYYNNYNY",
-          "records": 41,
-          "height_before": 13,
-          "height_after": 6
-        },
-        {
-          "pass": 1,
-          "path": "NYNYYNNNN",
-          "records": 64,
-          "height_before": 14,
-          "height_after": 12
-        },
-        {
-          "pass": 1,
-          "path": "NYNNNNNYY",
-          "records": 115,
-          "height_before": 13,
-          "height_after": 13
-        },
-        {
-          "pass": 1,
-          "path": "NYNNYNNNN",
-          "records": 125,
-          "height_before": 13,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYNNNNNY",
-          "records": 39,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 1,
-          "path": "NNNNNNNNNN",
-          "records": 67,
-          "height_before": 12,
-          "height_after": 12
-        },
-        {
-          "pass": 1,
-          "path": "NNNNYYNNY",
-          "records": 73,
-          "height_before": 13,
-          "height_after": 12
-        },
-        {
-          "pass": 1,
-          "path": "NYYNNNNYNY",
-          "records": 45,
-          "height_before": 12,
-          "height_after": 11
-        },
-        {
-          "pass": 1,
-          "path": "YYNYYYYNNNY",
-          "records": 45,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "NNNNYYYY",
-          "records": 116,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 2,
-          "path": "YYYNYNYNNN",
-          "records": 126,
-          "height_before": 12,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YYNNYYNNNN",
-          "records": 100,
-          "height_before": 12,
-          "height_after": 11
-        },
-        {
-          "pass": 2,
-          "path": "NYNNYNNYY",
-          "records": 86,
-          "height_before": 13,
-          "height_after": 12
-        },
-        {
-          "pass": 2,
-          "path": "NNNNNYNYN",
-          "records": 117,
-          "height_before": 13,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NYYYYYNY",
-          "records": 117,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 2,
-          "path": "NYYNNNNNNN",
-          "records": 64,
-          "height_before": 12,
-          "height_after": 11
-        },
-        {
-          "pass": 2,
-          "path": "NYNNYYNY",
-          "records": 123,
-          "height_before": 14,
-          "height_after": 14
-        },
-        {
-          "pass": 2,
-          "path": "YYYYYNNNNY",
-          "records": 73,
-          "height_before": 12,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YYYYNNYNY",
-          "records": 46,
-          "height_before": 13,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNYNNNN",
-          "records": 90,
-          "height_before": 12,
-          "height_after": 12
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNNNN",
-          "records": 94,
-          "height_before": 14,
-          "height_after": 13
-        },
-        {
-          "pass": 2,
-          "path": "NYYNNYYYN",
-          "records": 97,
-          "height_before": 13,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYNNY",
-          "records": 103,
-          "height_before": 14,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YNYNYYYNNY",
-          "records": 58,
-          "height_before": 12,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YYNNYYNNNY",
-          "records": 38,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYNNNNN",
-          "records": 112,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "NNNNYNYNN",
-          "records": 108,
-          "height_before": 12,
-          "height_after": 12
-        },
-        {
-          "pass": 2,
-          "path": "NYNNYYNNY",
-          "records": 65,
-          "height_before": 12,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNYYY",
-          "records": 67,
-          "height_before": 13,
-          "height_after": 12
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYYNNNN",
-          "records": 122,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YYYYNNYNN",
-          "records": 83,
-          "height_before": 12,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "NYYNNYYNN",
-          "records": 100,
-          "height_before": 12,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYNNNNY",
-          "records": 69,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "NNYNNNNYY",
-          "records": 109,
-          "height_before": 12,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YYNYNYYY",
-          "records": 126,
-          "height_before": 13,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYYYNNNN",
-          "records": 88,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "NYYNNNNYY",
-          "records": 63,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NNNYYNNYN",
-          "records": 91,
-          "height_before": 12,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "NYNYYNYN",
-          "records": 112,
-          "height_before": 13,
-          "height_after": 11
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNYNNNY",
-          "records": 43,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NNNNNNYYN",
-          "records": 106,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "YYYYYNY",
-          "records": 122,
-          "height_before": 14,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "NNNYNNNYN",
-          "records": 103,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NYYYNYYY",
-          "records": 121,
-          "height_before": 13,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YYYNYNYNNY",
-          "records": 57,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNYNNY",
-          "records": 43,
-          "height_before": 12,
-          "height_after": 12
-        },
-        {
-          "pass": 2,
-          "path": "NNNYNYNYY",
-          "records": 98,
-          "height_before": 11,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYNNNY",
-          "records": 83,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YYNYYNYN",
-          "records": 115,
-          "height_before": 12,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "NYYNYNNNY",
-          "records": 121,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "YYYNNYNYN",
-          "records": 104,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NYNNNYYNN",
-          "records": 92,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "NNNYYNYN",
-          "records": 126,
-          "height_before": 12,
-          "height_after": 11
-        },
-        {
-          "pass": 2,
-          "path": "YYNNYYYN",
-          "records": 109,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "YNNYYNNYN",
-          "records": 119,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "NYYNYNNNN",
-          "records": 84,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YYNYNNYYN",
-          "records": 127,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "YNYYNYYN",
-          "records": 117,
-          "height_before": 12,
-          "height_after": 9
-        },
-        {
-          "pass": 2,
-          "path": "NNNNNNNYN",
-          "records": 82,
-          "height_before": 11,
-          "height_after": 11
-        },
-        {
-          "pass": 2,
-          "path": "YNYYNNNY",
-          "records": 90,
-          "height_before": 12,
-          "height_after": 8
-        },
-        {
-          "pass": 2,
-          "path": "NNNNNYYYY",
-          "records": 82,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NNYNYNYYY",
-          "records": 55,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YNNYYYNNY",
-          "records": 37,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 2,
-          "path": "YNYNNYYNN",
-          "records": 85,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NNNNNYYNY",
-          "records": 68,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 2,
-          "path": "NNNNYNYYN",
-          "records": 125,
-          "height_before": 11,
-          "height_after": 11
-        },
-        {
-          "pass": 3,
-          "path": "NNYNYNYNY",
-          "records": 94,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NYYNNYNYN",
-          "records": 96,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NYYNYNNYY",
-          "records": 58,
-          "height_before": 11,
-          "height_after": 10
-        },
-        {
-          "pass": 3,
-          "path": "NYNNNYYNY",
-          "records": 46,
-          "height_before": 11,
-          "height_after": 6
-        },
-        {
-          "pass": 3,
-          "path": "NNNNYNNNYY",
-          "records": 50,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NYNNYNNYN",
-          "records": 76,
-          "height_before": 11,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NNNYNYNNN",
-          "records": 72,
-          "height_before": 11,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YNYYYNNN",
-          "records": 84,
-          "height_before": 12,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YNYNYYYNNN",
-          "records": 123,
-          "height_before": 9,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NYNNNNYYN",
-          "records": 89,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYYNYNYNY",
-          "records": 96,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYYNYYYYN",
-          "records": 92,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "YNNNNYYN",
-          "records": 121,
-          "height_before": 11,
-          "height_after": 11
-        },
-        {
-          "pass": 3,
-          "path": "YYNYYYNNY",
-          "records": 74,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YYYYYNNY",
-          "records": 100,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYYYNY",
-          "records": 82,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NYNNYNYY",
-          "records": 67,
-          "height_before": 11,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NNNNYNNNNY",
-          "records": 100,
-          "height_before": 9,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "YNYNYNYNN",
-          "records": 103,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNNNYNNY",
-          "records": 84,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NYNNYYNNN",
-          "records": 71,
-          "height_before": 10,
-          "height_after": 10
-        },
-        {
-          "pass": 3,
-          "path": "YYYNYNNYN",
-          "records": 118,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YYYNYNYYN",
-          "records": 96,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNNYYYNN",
-          "records": 95,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYNNNY",
-          "records": 94,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYNYYYYNNY",
-          "records": 51,
-          "height_before": 9,
-          "height_after": 6
-        },
-        {
-          "pass": 3,
-          "path": "YYNNYYNNY",
-          "records": 46,
-          "height_before": 10,
-          "height_after": 10
-        },
-        {
-          "pass": 3,
-          "path": "NYYYYYYN",
-          "records": 90,
-          "height_before": 11,
-          "height_after": 11
-        },
-        {
-          "pass": 3,
-          "path": "YYYYNNNNY",
-          "records": 98,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNNYNYYY",
-          "records": 118,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYNYYYYY",
-          "records": 85,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YNYNYYYNY",
-          "records": 70,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNNNYYYN",
-          "records": 79,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYYNNY",
-          "records": 71,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYNYNYYNY",
-          "records": 70,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NNYNNNYNY",
-          "records": 94,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYYYY",
-          "records": 128,
-          "height_before": 11,
-          "height_after": 11
-        },
-        {
-          "pass": 3,
-          "path": "YYYNYNYYY",
-          "records": 58,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "YYYYYYY",
-          "records": 104,
-          "height_before": 12,
-          "height_after": 10
-        },
-        {
-          "pass": 3,
-          "path": "NNYNNYNYN",
-          "records": 103,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YNNYYNYYN",
-          "records": 101,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "YNYNYNNYN",
-          "records": 66,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNYNYNYN",
-          "records": 71,
-          "height_before": 10,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "YNYYYNNYY",
-          "records": 49,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNYNYYYYY",
-          "records": 70,
-          "height_before": 10,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NYYYYYNN",
-          "records": 84,
-          "height_before": 11,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YYNYYNYY",
-          "records": 66,
-          "height_before": 11,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYNNYY",
-          "records": 57,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NYYNNYNYY",
-          "records": 40,
-          "height_before": 10,
-          "height_after": 6
-        },
-        {
-          "pass": 3,
-          "path": "NYNYNYNNY",
-          "records": 121,
-          "height_before": 9,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "NYNYYNNNY",
-          "records": 72,
-          "height_before": 9,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NNNNNNYNY",
-          "records": 109,
-          "height_before": 9,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "YNNYYYNNN",
-          "records": 100,
-          "height_before": 9,
-          "height_after": 8
-        },
-        {
-          "pass": 3,
-          "path": "YYNYNNNYN",
-          "records": 109,
-          "height_before": 9,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NNNYYNNNN",
-          "records": 121,
-          "height_before": 9,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NNYNNYYYN",
-          "records": 94,
-          "height_before": 9,
-          "height_after": 7
-        },
-        {
-          "pass": 3,
-          "path": "NYNYYNNY",
-          "records": 98,
-          "height_before": 10,
-          "height_after": 9
-        },
-        {
-          "pass": 3,
-          "path": "NYNYYNYY",
-          "records": 109,
-          "height_before": 10,
-          "height_after": 9
-        }
-      ]
+      "source_input_fingerprint": "c2142fe1a34a91c26f43903e98972f02829f79e08f387a0f505d17826982feb2",
+      "global_optimality_proven": false,
+      "source_report_sha256": "72ef718ad520b99d1f99829767c1740bb8a3ea64f400cfb6fb4dadcbe3b9a554"
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "questions": [
     {"tag": "removal", "question": "Can it remove a permanent from the battlefield?"},
     {"tag": "spot-removal", "question": "Can it remove a single permanent?"},
@@ -107,6 +107,19 @@
     {"tag": "soothsaying", "question": "Can it let you look at and rearrange the top cards of a library?"},
     {"tag": "catalog", "question": "Can it have you draw two cards, then discard a card?"},
     {"tag": "probe", "question": "Can it have you draw three cards, then discard two cards?"},
-    {"tag": "sift", "question": "Can it have you draw three cards, then discard a card?"}
+    {"tag": "sift", "question": "Can it have you draw three cards, then discard a card?"},
+    {"tag": "alliteration", "question": "Does its name repeat a starting letter or sound across words?", "explanation": "Check the full English card name. Repeated initial letters or sounds across words count, including proper names; ignore capitalization."},
+    {"tag": "army-in-a-can", "question": "Can one copy of this card give you two or more creatures, counting the card itself?", "explanation": "Count a creature card itself along with creatures it creates. Also count spells that create multiple creature tokens. Include optional modes, conditions, and effects on either face."},
+    {"tag": "block-additional", "question": "Can it let a creature block more than one attacker?", "explanation": "Count abilities on this creature and abilities it gives to other creatures. Look for blocking an additional creature, any number of creatures, or more than one creature."},
+    {"tag": "burn-any", "question": "Can it deal damage to any target?", "explanation": "Look for a damage effect that allows any target, including a player, creature, planeswalker, or battle. Include conditional abilities and modes on either face."},
+    {"tag": "cast-trigger", "question": "Does it have or grant an ability that triggers when a spell is cast?", "explanation": "Include casting this card itself, another spell, or an opponent’s spell. Check keywords, reminder text, granted abilities, and every face. Entering the battlefield alone is a different trigger."},
+    {"tag": "combat-trick", "question": "Can it help a creature survive combat or deal more combat damage?", "explanation": "Count effects usable during combat to protect a creature, defeat an opposing creature, or increase combat damage. This includes more than just power and toughness bonuses."},
+    {"tag": "counterspell-creature", "question": "Does its counterspell effect specifically mention creature spells?", "explanation": "Check the types of spells the effect can counter. It must specifically call out creature spells; an unrestricted “counter target spell” alone does not count."},
+    {"tag": "counterspell-instant", "question": "Does its counterspell effect specifically mention instant spells?", "explanation": "Check the types of spells the effect can counter. It must specifically call out instant spells, including wording that also allows sorcery spells. An unrestricted counterspell alone does not count."},
+    {"tag": "counterspell-noncreature", "question": "Does its counterspell effect specifically mention noncreature spells?", "explanation": "Look for a counterspell effect that specifically calls out noncreature spells. An unrestricted “counter target spell” alone does not count."},
+    {"tag": "counterspell-soft", "question": "Can the other player stop its counterspell effect by paying a cost?", "explanation": "Answer Yes when another player can pay mana, life, or another stated cost to avoid having the spell countered. Paying an unrelated cost does not count."},
+    {"tag": "counterspell-sorcery", "question": "Does its counterspell effect specifically mention sorcery spells?", "explanation": "Check the types of spells the effect can counter. It must specifically call out sorcery spells, including wording that also allows instant spells. An unrestricted counterspell alone does not count."},
+    {"tag": "opponent-loses-life", "question": "Can it make an opponent lose life without dealing damage?", "explanation": "Look for life loss apart from damage. Include conditional or optional effects and effects that can target any player, including an opponent. Damage by itself does not count."},
+    {"tag": "prevent-attack", "question": "Can it make one or more creatures unable to attack?", "explanation": "Include effects that stop attacks entirely or stop attacks against a particular player. Preventing combat damage alone does not count."}
   ]
 }

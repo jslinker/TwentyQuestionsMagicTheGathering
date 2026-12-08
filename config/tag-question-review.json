@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "reviewed_on": "2026-12-07",
+  "scope": "Experimental additions to the player-facing question pool",
+  "decision": "The user reviewed the four problematic proposed questions and considers them unsuitable because a coherent, consistently answerable question cannot be drafted.",
+  "rejected": [
+    {
+      "tag": "card-names",
+      "reason": "Umbrella collection of naming patterns, wordplay, references and other properties; no single reliable yes/no question."
+    },
+    {
+      "tag": "cycle",
+      "reason": "Requires external knowledge of related card designs and cycles rather than an answer evident from the card."
+    },
+    {
+      "tag": "hate",
+      "reason": "Broad, subjective classification of disruption, card types, colors, zones and strategies."
+    },
+    {
+      "tag": "staple-with-sets-mechanic",
+      "reason": "Requires subjective judgments about familiar effects and knowledge of a set's main mechanics."
+    }
+  ],
+  "excluded_aliases": [
+    "naming-scheme"
+  ],
+  "alias_note": "naming-scheme has identical assignments to card-names in the pinned snapshot and describes the same rejected umbrella classification.",
+  "experiment_policy": "Exclude rejected labels and equivalent umbrella aliases from practical question sets. The approved 13 additions implement the adopted 26-question option. Preserve earlier unrestricted experiments as historical benchmarks; other replacements need their own wording and assignment review.",
+  "approved_additions": [
+    "alliteration",
+    "army-in-a-can",
+    "block-additional",
+    "burn-any",
+    "cast-trigger",
+    "combat-trick",
+    "counterspell-creature",
+    "counterspell-instant",
+    "counterspell-noncreature",
+    "counterspell-soft",
+    "counterspell-sorcery",
+    "opponent-loses-life",
+    "prevent-attack"
+  ],
+  "adopted_option": {
+    "name": "specific-name-recovery",
+    "maximum_questions_before_guess": 26,
+    "approval": "User authorized building and committing the 26-question option, with the four excluded tags documented for future reference.",
+    "lookahead": 3,
+    "candidate_width": 6,
+    "exact_limit": 8,
+    "regional_max_pool": 128
+  }
+}

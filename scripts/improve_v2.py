@@ -17,6 +17,7 @@ from generate_tree import (annotate_flavor, ROOT, build_question_masks, calculat
                            load_semantic_questions, make_questions,
                            normal_deck_card_exclusion, validate_card_routes, validate_tree)
 from question_combinations import ManaValueGroups, PropertyGroups, evaluate_card_test
+from question_review import annotate_question_metadata
 
 
 def indices(mask):
@@ -247,6 +248,7 @@ def main():
                                                                  **optimizer.properties.stats}
                                                                 if optimizer.properties else None),
                                       'accepted': accepted})
+    annotate_question_metadata(tree, json.loads((ROOT/'config/semantic-questions.json').read_text())['questions'])
     annotate_flavor(tree)
     for path, value in ((args.output, tree), (args.metrics_output, metrics)):
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -6,6 +6,7 @@ from generate_tree import (ROOT, annotate_flavor, calculate_tree_metrics,
                            make_questions, normal_deck_card_exclusion,
                            validate_card_routes, validate_tree)
 from pipeline import BUILD_DIR, latest_tag_snapshot, package_site, write_json
+from question_review import annotate_question_metadata
 
 
 def collapse_name_tiebreakers(node):
@@ -27,6 +28,7 @@ def main():
     semantic = collapse_name_tiebreakers(tree)
     metrics["semantic_phase"] = calculate_tree_metrics(semantic)
     tree, metrics["name_fallback"] = expand_name_fallbacks(semantic)
+    annotate_question_metadata(tree, json.loads((ROOT/'config/semantic-questions.json').read_text())['questions'])
     annotate_flavor(tree)
     cards = json.loads((ROOT / "data/card-data.json").read_text())
     cards = [card for card in cards if normal_deck_card_exclusion(card) is None]

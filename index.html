@@ -994,7 +994,7 @@
                 // It's a decision node, display the question
                 const copy = activeVersion === 'v2' ? v2QuestionCopy[currentNode.question] : null;
                 const subtitle = activeVersion === 'v2'
-                    ? (copy?.subtitle || manaAndActivationSubtitle(currentNode.question) || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
+                    ? (currentNode.explanation || copy?.subtitle || manaAndActivationSubtitle(currentNode.question) || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
                     : '';
                 setSymbolText(questionText, copy?.question || currentNode.question);
                 setSymbolText(questionSubtitle, subtitle);
