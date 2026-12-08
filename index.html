@@ -245,6 +245,24 @@
             outline: 2px solid #818cf8;
             outline-offset: 2px;
         }
+        .identity-help-button { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 1.15rem; height: 1.15rem; margin-left: .3rem; border: 1px solid #a5b4fc; border-radius: 50%; color: #c7d2fe; font-size: .75rem; line-height: 1; font-weight: 700; }
+        .identity-help-button.hidden { display: none; }
+        .identity-help-button:hover { background: #37306b; }
+        .identity-help-button:focus-visible, #color-identity-close:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 4px; }
+        #color-identity-dialog { width: min(960px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; padding: clamp(16px, 3vw, 28px); border: 1px solid #6366a0; border-radius: 20px; color: #e5e7eb; background: #181b2c; text-align: left; }
+        #color-identity-dialog::backdrop { background: rgb(4 6 17 / 85%); }
+        .identity-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 20px 0; }
+        .identity-card { position: relative; max-width: 400px; margin: auto; }
+        .identity-card img { display: block; width: 100%; height: auto; border-radius: 16px; }
+        .identity-mark { position: absolute; border: 3px solid #40e9bc; border-radius: 6px; box-shadow: 0 0 0 2px #111827; pointer-events: none; }
+        .identity-mark.ignore { border-color: #fda4af; border-style: dashed; }
+        .identity-mark span { position: absolute; top: -22px; left: -8px; border-radius: 50%; width: 24px; height: 24px; background: #40e9bc; color: #092b24; font: bold 15px/24px system-ui; text-align: center; }
+        .identity-mark.ignore span { background: #fda4af; color: #4c1020; }
+        .identity-caption { font-size: .9rem; margin-top: 12px; line-height: 1.6; }
+        .identity-caption p { margin: 6px 0; }
+        .identity-counts { color: #6ee7c4; font-weight: 700; }
+        .identity-ignores { color: #fda4af; font-weight: 700; }
+        @media (max-width: 620px) { .identity-card-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body class="magic-card-bg flex flex-col min-h-screen p-4">
@@ -300,7 +318,8 @@
                 <p id="name-phase-message" class="mt-1 text-sm text-amber-100"></p>
             </div>
             <div id="question-area" class="mb-6">
-                <p id="question-text" class="text-2xl font-semibold mb-4"></p>
+                <p class="text-2xl font-semibold mb-4"><span id="question-text"></span>
+                <button id="color-identity-help" class="identity-help-button hidden" type="button" aria-label="Explain color identity" aria-haspopup="dialog" aria-controls="color-identity-dialog">?</button></p>
                 <p id="question-subtitle" class="hidden text-sm text-gray-300 mb-4"></p>
                 <div class="flex justify-center space-x-4">
                     <button id="yes-button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-full shadow-md transition-all duration-300 transform hover:scale-105">
@@ -361,6 +380,44 @@
                 Back
             </button>
         </div>
+
+        <dialog id="color-identity-dialog" aria-labelledby="color-identity-title" aria-describedby="color-identity-summary">
+            <div class="flex items-start justify-between gap-4">
+                <h2 id="color-identity-title" class="text-2xl font-bold">What counts toward color identity?</h2>
+                <button id="color-identity-close" type="button" class="rounded-full bg-gray-700 px-4 py-2 font-semibold" autofocus>Close</button>
+            </div>
+            <p id="color-identity-summary" class="mt-3">Check both faces. Count colored mana symbols in mana costs and rules text, plus color indicators and abilities that define color. Ignore reminder text and color words.</p>
+            <p class="mt-3 font-semibold">Sorin’s color identity is white and black.</p>
+            <div class="identity-card-grid">
+                <figure>
+                    <div class="identity-card">
+                        <img src="assets/help/sorin-front.jpg" width="488" height="680" loading="lazy" alt="Sorin of House Markov, front face. Marker 1 highlights the black mana symbol in the mana cost. Marker 2 highlights extort reminder text, which is ignored.">
+                        <div class="identity-mark" style="left:87%;top:5.3%;width:6.5%;height:4.6%" aria-hidden="true"><span>1</span></div>
+                        <div class="identity-mark ignore" style="left:8%;top:66.5%;width:82%;height:10%" aria-hidden="true"><span>2</span></div>
+                    </div>
+                    <figcaption class="identity-caption">
+                        <p><span class="identity-counts">1 · Counts:</span> The black symbol in the mana cost adds black.</p>
+                        <p><span class="identity-ignores">2 · Doesn’t count:</span> The white/black hybrid symbol is inside extort’s reminder text. It adds neither color.</p>
+                    </figcaption>
+                </figure>
+                <figure>
+                    <div class="identity-card">
+                        <img src="assets/help/sorin-back.jpg" width="488" height="680" loading="lazy" alt="Sorin, Ravenous Neonate, back face. Marker 3 highlights its white and black color indicator. Marker 4 highlights the word white in its rules text, which is ignored.">
+                        <div class="identity-mark" style="left:7.5%;top:50.2%;width:5%;height:4.2%" aria-hidden="true"><span>3</span></div>
+                        <div class="identity-mark ignore" style="left:59.3%;top:85.9%;width:9%;height:2.8%" aria-hidden="true"><span>4</span></div>
+                    </div>
+                    <figcaption class="identity-caption">
+                        <p><span class="identity-counts">3 · Counts:</span> The back’s white/black color indicator adds both colors.</p>
+                        <p><span class="identity-ignores">4 · Doesn’t count:</span> The word “white” describes another permanent. Color words don’t add colors.</p>
+                    </figcaption>
+                </figure>
+            </div>
+            <div class="rounded-xl bg-gray-800 p-4 text-sm leading-relaxed">
+                <p>Outside reminder text, a hybrid mana symbol counts as both colors. Basic land types also matter (Forest adds green).</p>
+                <p class="mt-2">For the question: “and” requires every listed color; “or” requires at least one. Other colors may also be present.</p>
+            </div>
+            <p class="mt-4 text-xs text-gray-400">Card images: Scryfall · Art by Matt Stewart · © Wizards of the Coast. <a class="underline" href="https://scryfall.com/card/mh3/245/sorin-of-house-markov-sorin-ravenous-neonate" target="_blank" rel="noopener noreferrer">View card</a></p>
+        </dialog>
 
         <!-- Custom Alert/Error Modal -->
         <div id="modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 hidden items-center justify-center p-4">
@@ -531,6 +588,16 @@
             };
             const questionText = document.getElementById('question-text');
             const questionSubtitle = document.getElementById('question-subtitle');
+            const colorIdentityHelp = document.getElementById('color-identity-help');
+            const colorIdentityDialog = document.getElementById('color-identity-dialog');
+            colorIdentityHelp.addEventListener('click', () => colorIdentityDialog.showModal());
+            document.getElementById('color-identity-close').addEventListener('click', () => colorIdentityDialog.close());
+            colorIdentityDialog.addEventListener('click', event => {
+                if (event.target === colorIdentityDialog) {
+                    const bounds = colorIdentityDialog.getBoundingClientRect();
+                    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) colorIdentityDialog.close();
+                }
+            });
             const poolCount = document.getElementById('pool-count');
             const namePhaseNotice = document.getElementById('name-phase-notice');
             const namePhaseMessage = document.getElementById('name-phase-message');
@@ -749,8 +816,32 @@
 
             // V2 presentation is separate from the shared tree so V1 keeps its original copy.
             const v2QuestionCopy = {
+                'Can it sacrifice itself as a cost or effect?': {
+                    subtitle: 'Exiling itself is not the same as sacrificing itself. Look for an instruction to sacrifice it.',
+                },
+                'Can it cause you to draw one or more cards?': {
+                    subtitle: 'Putting cards into your hand by other methods is not drawing. Look for the word “draw” in the effect.',
+                },
+                'Does it have a triggered ability beginning with “when,” “whenever,” or “at”?': {
+                    subtitle: 'Include reminder text. Older cards might use outdated wording.',
+                },
+                'Can it increase the mana available to you on this or a later turn?': {
+                    question: 'Does it ramp your mana?',
+                    subtitle: "Examples: extra lands on the battlefield (Rampant Growth), mana production (Sol Ring), granting mana abilities (A Realm Reborn), extra land plays (Exploration), and Treasure creation (Dockside Extortionist).",
+                },
+                'Can it protect a permanent you control?': {
+                    question: 'Can it protect you or a permanent you control?',
+                    subtitle: 'Examples include hexproof, shroud, indestructible, protection, ward, and phasing. Blink effects can also protect a permanent.',
+                },
+                'Does an activated ability cost no mana?': {
+                    question: 'Does it have or grant an activated ability without a mana cost?',
+                },
                 'Does its rules text contain an activated ability with a colon?': {
-                    subtitle: "Basic lands have an activated ability, even though it's rarely printed on the card.",
+                    question: 'Does it have an activated ability?',
+                    subtitle: "Basic lands have an activated ability, even though it's rarely printed on the card. If a card has a colon on it, then it has an activated ability.",
+                },
+                'Does its front creature face have power 0?': {
+                    subtitle: 'Answer No if its printed power is * or includes * (such as 1+*). For this question, variable power is not counted as 0.',
                 },
                 'Does its front creature face have power 1?': {
                     question: 'Is it a creature, and does it have a power of 1?',
@@ -760,8 +851,13 @@
                     subtitle: "Basic lands are colorless. A card's color comes from colored symbols in its mana cost, a color indicator, or an ability that defines its color (such as devoid). Producing colored mana or having colored symbols in rules text doesn't make a card colored. For two-faced cards, use the front face.",
                 },
             };
-            const colorIdentitySubtitle = 'Count colors in mana cost and rules text on both faces, plus color indicators and color-defining abilities. Ignore reminder text. Hybrid symbols count both colors; basic land types count too (Forest adds green). ‘And’ requires every listed color; ‘or’ requires at least one. Other colors may also be present.';
             const manaAndActivationSubtitle = (question) => {
+                if (question === 'Does its front creature face have equal power and toughness?') {
+                    return 'Compare the printed numbers on the front face. For this game, answer No if either value contains * (such as */* or */1+*), even if both stars represent the same number. Do not treat * as zero or calculate its value from the game state.';
+                }
+                if (question.startsWith("Is the sum of its front creature face's power and toughness")) {
+                    return 'Add the printed power and toughness on the front face: 3/3 has a total of 6. For this game, answer No if either value contains * (such as */* or */1+*). Do not treat * as zero or calculate its value from the game state.';
+                }
                 if (question.startsWith('Does its name start with ')) {
                     return 'Use the beginning of the full English card name. Ignore capitalization. Answer Yes if it starts with any one of the quoted letters or prefixes.';
                 }
@@ -770,23 +866,37 @@
                 }
                 const checkWrittenAbilities = ' Check every face, including reminder text and abilities given to other cards.';
                 if (question.startsWith('Does it have all of these ') || question.startsWith('Does it have at least one of these ')) {
-                    const property = question.includes('keywords:')
-                        ? 'Count named keyword abilities and actions on any face, including keywords granted by its rules text.'
-                        : 'Use the card’s own type lines across all faces. Do not count types merely mentioned in its rules text or on tokens it creates.';
-                    return property + ' “All” requires every listed property; “at least one” requires any listed property. Other properties may also be present.';
+                    return question.includes('keywords:')
+                        ? 'For dual faced cards, use the keywords from both sides.'
+                        : 'For dual faced cards, use the types from both sides.';
                 }
                 if (question.startsWith('Is its mana value ')) {
-                    return "Use the card's listed mana value, not what you paid to cast it. For a list such as ‘1 or 3,’ either value counts. A whole-number mana value is odd or even; a fractional value is neither. Zero is even.";
+                    return /\b(?:even|odd)\b/.test(question)
+                        ? 'Zero is an even number.'
+                        : 'Lands with no cost have a mana value of zero.';
                 }
                 if (question.startsWith('Does its mana cost include ') || (question.startsWith('Does its mana cost contain ') && question.endsWith('with no other colors?'))) {
-                    return "Count colors shown in mana symbols, not color identity or colors in rules text. Count both colors of a hybrid symbol. ‘And’ requires every listed color on one face; ‘or’ requires at least one. ‘No other colors’ means exactly that set. Check faces separately. Generic mana can still be present.";
+                    const colors = question.match(/\b(?:white|blue|black|red|green)\b/g) || [];
+                    const joinColors = (conjunction) => colors.length < 2 ? colors[0]
+                        : colors.length === 2 ? colors.join(` ${conjunction} `)
+                        : `${colors.slice(0, -1).join(', ')}, ${conjunction} ${colors.at(-1)}`;
+                    if (question.endsWith('with no other colors?')) {
+                        return `Generic and colorless mana are allowed. The same face's casting cost must include ${joinColors('and')}, with no other colors. Hybrid symbols count for both colors they show.`;
+                    }
+                    if (colors.length === 1) {
+                        return `Look for ${colors[0]} mana in the casting cost on either face. A hybrid symbol containing ${colors[0]} counts.`;
+                    }
+                    if (/\bor\b/.test(question)) {
+                        return `Look for ${joinColors('or')} in the casting cost on either face; only one is needed. A hybrid symbol containing any of these colors counts.`;
+                    }
+                    return `Look for ${colors.length === 2 ? 'both ' : ''}${joinColors('and')} in the same face's casting cost. A hybrid symbol counts for each color it shows.`;
                 }
                 if (/^Does it give (?:a (?:power|toughness)|[+-]\d)/.test(question)
                     || question.startsWith('Does a power or toughness change')
                     || question === 'Does one of its effects change only power?'
                     || question === 'Does one of its effects change only toughness?'
                     || question === 'Does it show the same change to power and toughness?') {
-                    return "Look for ‘get’ or ‘gets’ followed by a change such as +2/+2. Use each change as written; don't add bonuses together or multiply ‘for each’ amounts. Counters, printed stats, and setting new base stats don't count." + checkWrittenAbilities;
+                    return "Counters, printed stats, and setting new base stats don't count." + checkWrittenAbilities;
                 }
                 if (question.startsWith('Can it add')) {
                     const colorless = question === 'Can it add colorless mana?'
@@ -806,7 +916,7 @@
                     return "Look for X, ‘for each,’ or ‘equal to’ where the card says to add mana. Check every face. This asks about the wording, not the amount it could add in a particular game.";
                 }
                 if (question.startsWith('Does it say to add')) {
-                    return "Use the amount in one ‘add’ instruction. {R}{G} is 2 mana; ‘{G} or {U}’ is 1. Don't subtract activation costs or combine activations. Amounts that depend on X or something being counted don't count." + checkWrittenAbilities;
+                    return "“Add {R}{G}” produces 2 mana. “Add {G} or {U}” produces 1 mana, because you choose one color. Count the mana produced, not the cost to use the ability. Don't total multiple uses or separate “Add” effects. Ignore variable amounts such as X or “for each.”" + checkWrittenAbilities;
                 }
                 if (question.startsWith('Does its rules text show') && question.includes('activated abilit')) {
                     return "Activated abilities are abilities you pay a cost to use. Count the ones written with a colon (:). Don't add keyword abilities such as Equip or Cycling unless their colon form is shown." + checkWrittenAbilities;
@@ -826,8 +936,11 @@
                 if (question === 'Do you sacrifice something to activate an ability?') {
                     return "Look for sacrificing before a colon (:). Sacrificing as part of the effect doesn't count." + checkWrittenAbilities;
                 }
-                if (question === 'Does an activated ability cost no mana?' || question.startsWith('Does an activated ability cost exactly')) {
-                    return "Count only mana before the colon (:): {2}{G} is 3. Don't count the casting cost. Tapping, life, discarding, or sacrificing can still be required. X, Phyrexian mana, and {2/W} don't count as fixed amounts." + checkWrittenAbilities;
+                if (question === 'Does an activated ability cost no mana?') {
+                    return "Does the ability cost {0}, or require no mana payment at all? Check the cost before the colon (:), not the card's casting cost." + checkWrittenAbilities;
+                }
+                if (question.startsWith('Does an activated ability cost exactly')) {
+                    return "Count only mana before the colon (:): {2}{G} is 3. Don't count the casting cost. X, Phyrexian mana, and {2/W} don't count as fixed amounts." + checkWrittenAbilities;
                 }
                 return '';
             };
@@ -915,6 +1028,7 @@
             };
 
             const showScreen = (screen) => {
+                if (colorIdentityDialog.open) colorIdentityDialog.close();
                 activeAnimations.forEach(animation => animation.cancel());
                 activeAnimations.clear();
                 startScreen.classList.add('hidden');
@@ -1063,8 +1177,10 @@
 
                 // It's a decision node, display the question
                 const copy = activeVersion === 'v2' ? v2QuestionCopy[currentNode.question] : null;
+                const hasColorIdentityHelp = activeVersion === 'v2' && /^(?:Does|Is) its color identity\b/.test(currentNode.question);
+                colorIdentityHelp.classList.toggle('hidden', !hasColorIdentityHelp);
                 const subtitle = activeVersion === 'v2'
-                    ? (currentNode.explanation || copy?.subtitle || manaAndActivationSubtitle(currentNode.question) || (currentNode.question.toLowerCase().includes('color identity') ? colorIdentitySubtitle : ''))
+                    ? (currentNode.explanation || copy?.subtitle || manaAndActivationSubtitle(currentNode.question))
                     : '';
                 setSymbolText(questionText, copy?.question || currentNode.question);
                 setSymbolText(questionSubtitle, subtitle);

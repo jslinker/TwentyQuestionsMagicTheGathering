@@ -27,8 +27,10 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
                 contains: name => classNames.has(name),
                 toggle(name, force) { force ? classNames.add(name) : classNames.delete(name); },
             },
-            children: [], style: {}, attributes: {}, disabled: false,
+            children: [], style: {}, attributes: {}, disabled: false, open: false,
             setAttribute(name, value) { this.attributes[name] = value; },
+            showModal() { this.open = true; },
+            close() { this.open = false; },
             get textContent() { return this.children.map(child => child.textContent).join(''); },
             set textContent(value) { this.children = value ? [{ textContent: value }] : []; },
             set innerHTML(value) { this.children = []; },
@@ -189,10 +191,15 @@ test('V2 shows question guidance and clears it on unrelated questions', async ()
     const game = await loadGame(clarifiedTree);
     game.click('start-button');
     assert.ok(game.visible('question-subtitle'));
-    assert.equal(game.text('question-subtitle'), "Basic lands have an activated ability, even though it's rarely printed on the card.");
+    assert.equal(game.text('question-text'), 'Does it have an activated ability?');
+    assert.equal(game.text('question-subtitle'), "Basic lands have an activated ability, even though it's rarely printed on the card. If a card has a colon on it, then it has an activated ability.");
     game.click('yes-button');
-    assert.match(game.text('question-subtitle'), /mana cost and rules text on both faces/);
-    assert.match(game.text('question-subtitle'), /Ignore reminder text/);
+    assert.ok(!game.visible('question-subtitle'));
+    assert.ok(game.visible('color-identity-help'));
+    game.click('color-identity-help');
+    assert.ok(game.elements['color-identity-dialog'].open);
+    game.click('color-identity-close');
+    assert.ok(!game.elements['color-identity-dialog'].open);
     game.click('yes-button');
     assert.equal(game.text('question-text'), 'Is it a creature, and does it have a power of 1?');
     assert.equal(game.text('question-subtitle'), 'If it has 2 faces, use the power of the front face.');
@@ -211,9 +218,9 @@ test('pool-specific keyword and type combinations explain how to answer', async 
     ]) {
         const game = await loadGame({ question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } });
         game.click('start-button');
-        assert.match(game.text('question-subtitle'), /requires every listed property/);
-        assert.match(game.text('question-subtitle'), /Other properties may also be present/);
-        assert.match(game.text('question-subtitle'), question.includes('keywords:') ? /keywords granted/ : /own type lines/);
+        assert.equal(game.text('question-subtitle'), question.includes('keywords:')
+            ? 'For dual faced cards, use the keywords from both sides.'
+            : 'For dual faced cards, use the types from both sides.');
     }
 });
 
@@ -242,7 +249,7 @@ test('combined name tiebreakers explain and and inclusive or', async () => {
     }
 });
 
-test('all color identity questions get V2 guidance', async () => {
+test('all color identity questions get V2 popup help', async () => {
     const packagedTree = JSON.parse(readFileSync(require('node:path').join(__dirname, '../decision-tree.json'), 'utf8'));
     const questions = new Set();
     function visit(node) {
@@ -256,8 +263,12 @@ test('all color identity questions get V2 guidance', async () => {
         const game = await loadGame({ question, yes: { card_name: 'Alpha' }, no: { card_name: 'Beta' } });
         game.click('start-button');
         assert.equal(game.text('question-text'), question);
-        assert.ok(game.visible('question-subtitle'));
-        assert.match(game.text('question-subtitle'), /Forest adds green/);
+        assert.ok(!game.visible('question-subtitle'));
+        assert.ok(game.visible('color-identity-help'));
+        game.click('color-identity-help');
+        assert.ok(game.elements['color-identity-dialog'].open);
+        game.click('yes-button');
+        assert.ok(!game.elements['color-identity-dialog'].open);
     }
 });
 
@@ -274,9 +285,9 @@ test('all 34 new questions have focused V2 guidance and keep V1 guidance hidden'
         ['Does an activated ability cost life?', /Life lost when the ability resolves doesn't count/],
         ['Do you discard a card to activate an ability?', /Discarding as part of the effect doesn't count/],
         ['Do you sacrifice something to activate an ability?', /Sacrificing as part of the effect doesn't count/],
-        ...[1, 2, 3, 4, 5, 6].map(n => [`Does it say to add exactly ${n} mana?`, /Don't subtract activation costs/]),
-        ['Does it say to add at least 3 mana?', /Don't subtract activation costs/],
-        ['Does an activated ability cost no mana?', /Tapping, life, discarding, or sacrificing can still be required/],
+        ...[1, 2, 3, 4, 5, 6].map(n => [`Does it say to add exactly ${n} mana?`, /Count the mana produced, not the cost to use the ability/]),
+        ['Does it say to add at least 3 mana?', /Count the mana produced, not the cost to use the ability/],
+        ['Does an activated ability cost no mana?', /Does the ability cost.*or require no mana payment at all/],
         ...[1, 2, 3, 4, 5, 6].map(n => [`Does an activated ability cost exactly ${n} mana?`, /Don't count the casting cost/]),
         ...[1, 2, 3].map(n => [`Does its rules text show exactly ${n} activated ${n === 1 ? 'ability' : 'abilities'}?`, /colon form is shown/]),
         ['Does its rules text show at least 4 activated abilities?', /colon form is shown/],
@@ -317,17 +328,21 @@ test('V2 explains stat changes separately from counters, printed stats and base 
         const game = await loadGame({question, yes: {card_name: 'Alpha'}, no: {card_name: 'Beta'}});
         game.click('start-button');
         assert.match(game.text('question-subtitle'), /Counters, printed stats, and setting new base stats don't count/);
-        assert.match(game.text('question-subtitle'), /don't add bonuses together or multiply/);
         assert.match(game.text('question-subtitle'), /every face/);
     }
 });
 
 test('V2 explains value groups, parity, hybrid colors and separate faces', async () => {
     for (const [question,pattern] of [
-        ['Is its mana value 1, 3, or 5?',/fractional value is neither/],
-        ['Is its mana value odd?',/Zero is even/],
-        ['Does its mana cost include blue and green?',/Check faces separately/],
-        ['Does its mana cost contain blue and green, with no other colors?',/Count both colors of a hybrid symbol/],
+        ['Is its mana value 1, 3, or 5?',/^Lands with no cost have a mana value of zero\.$/],
+        ['Is its mana value odd?',/^Zero is an even number\.$/],
+        ['Is its mana value even?',/^Zero is an even number\.$/],
+        ['Does its mana cost include blue and green?',/both blue and green in the same face's casting cost/],
+        ['Does its mana cost include blue or green?',/blue or green.*only one is needed/],
+        ['Does its mana cost include blue?',/Look for blue mana.*hybrid symbol containing blue counts/],
+        ['Does its mana cost include white, blue, or black?',/white, blue, or black.*only one is needed/],
+        ['Does its mana cost contain blue and green, with no other colors?',/include blue and green, with no other colors/],
+        ['Does its mana cost contain blue, with no other colors?',/include blue, with no other colors/],
     ]) {
         const game=await loadGame({question,yes:{card_name:'Alpha'},no:{card_name:'Beta'}});
         game.click('start-button');
@@ -543,6 +558,20 @@ test('all mana examples in explanations render as symbols', async () => {
         game.click('start-button');
         assert.doesNotMatch(game.text('question-subtitle'), /[{}]/);
         assert.deepEqual(game.elements['question-subtitle'].children.filter(child => child.tagName === 'img').map(image => image.src), filenames.map(name => `assets/mana/${name}.svg`));
+    }
+});
+
+
+test('color identity popup stays scoped to V2 identity questions', async () => {
+    for (const [question, version] of [
+        ['Does its color identity include white?', 'v1'],
+        ["Does it add mana based on your commander's color identity?", 'v2'],
+        ['Is its mana value odd?', 'v2'],
+    ]) {
+        const game = await loadGame({ question, yes: tree, no: tree }, version);
+        game.click('start-button');
+        assert.ok(!game.visible('color-identity-help'));
+        assert.ok(!game.elements['color-identity-dialog'].open);
     }
 });
 
