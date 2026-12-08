@@ -35,6 +35,47 @@
             margin: 0 0.06em;
             vertical-align: -0.12em;
         }
+        body { isolation: isolate; }
+        #card-pool-field {
+            position: fixed;
+            inset: 86px 18px 100px;
+            z-index: -1;
+            pointer-events: none;
+            perspective: 1200px;
+        }
+        .pool-card {
+            position: absolute;
+            border: 1px solid #37343e;
+            border-radius: 7% / 5%;
+            background: linear-gradient(145deg, #1c1b20, #111114 75%);
+            box-shadow: inset 0 0 0 1px #17161b;
+        }
+        .pool-card::before {
+            content: '';
+            position: absolute;
+            inset: 10%;
+            border: 1px solid #48414f40;
+            border-radius: 45%;
+            background: radial-gradient(ellipse, #807a8c0d, transparent 70%);
+        }
+        #pool-scale { font-size: 11px; color: #aaa4bd; margin: -10px 0 16px; }
+        #card-image { width: min(100%, 280px); aspect-ratio: 488 / 680; }
+        .pool-card.revealing { z-index: 10; border: 0; background: none; box-shadow: none; }
+        .pool-card.revealing::before { display: none; }
+        .pool-card-turn { position: absolute; inset: 0; border-radius: inherit; transform-style: preserve-3d; }
+        .pool-card-back { inset: 0; backface-visibility: hidden; }
+        .pool-card-front {
+            position: absolute;
+            width: 100%; height: 100%;
+            inset: 0;
+            border-radius: inherit;
+            backface-visibility: hidden;
+            transform: rotateY(180deg);
+        }
+        @media (max-width: 620px) {
+            #card-pool-field { inset: 76px 8px 140px; }
+            .card-container { padding: 24px; }
+        }
         .magic-card-bg {
             background-image: url('https://img.scryfall.com/art_crop/front/b/d/bd143715-46b5-4428-98e3-0c460a8b9487.jpg?1574762584'); /* Example MTG-themed background */
             background-size: cover;
@@ -42,11 +83,11 @@
             background-attachment: fixed;
         }
         @keyframes flavor-arrive {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(3px); }
             to { opacity: 1; transform: translateY(0); }
         }
         @keyframes flavor-leave {
-            to { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 0; transform: translateY(-3px); }
         }
         #flavor-transition {
             min-height: 180px;
@@ -178,6 +219,8 @@
 </head>
 <body class="magic-card-bg flex flex-col min-h-screen p-4">
 
+    <div id="card-pool-field" class="hidden" aria-hidden="true"></div>
+
     <header class="site-header">
         <a class="studio-link" href="https://slinkeranimation.com" aria-label="Slinker Animation Studios home">
             <img src="assets/slinker-animation-logo.png" alt="Slinker Animation Studios" width="243" height="144">
@@ -198,6 +241,7 @@
             <p class="text-sm leading-relaxed text-gray-300 mb-6">Think of a <em>Magic: The Gathering</em> card, and I'll try to guess it! Tokens, Planes, Schemes, Vanguard, etc. aren't included.</p>
         </div>
         <p id="pool-count" class="hidden text-sm text-gray-400 mb-4" aria-live="polite"></p>
+        <p id="pool-scale" class="hidden"></p>
         <div id="loading" class="hidden text-xl text-gray-400">
             <p>Loading decision tree data... this might take a moment.</p>
             <p id="loading-message" class="mt-2"></p>
@@ -487,6 +531,182 @@
                 return count;
             };
 
+            // Keep the field bounded on large pools, then converge to an exact
+            // one-shape-per-card view. IDs persist so random eliminations leave holes
+            // before the same survivors move and grow into the new layout.
+            const poolField = document.getElementById('card-pool-field');
+            const poolScale = document.getElementById('pool-scale');
+            const poolVisual = (() => {
+                let cards = [];
+                let exiting = [];
+                let animations = [];
+                let timers = [];
+                let count = 0;
+                let revealed = false;
+                let fieldSize = '';
+                const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const later = (fn, delay) => timers.push(setTimeout(fn, delay));
+                const animate = (element, frames, options) => {
+                    if (!reduced() && element.animate) {
+                        animations.push(element.animate(frames, { fill: 'both', easing: 'cubic-bezier(.4,0,.2,1)', ...options }));
+                    }
+                };
+                const cancel = () => {
+                    timers.forEach(clearTimeout);
+                    timers = [];
+                    animations.forEach(animation => animation.cancel());
+                    animations = [];
+                    exiting.forEach(card => card.element.remove());
+                    exiting = [];
+                    cards.forEach(card => {
+                        card.element.classList.remove('revealing');
+                        card.element.textContent = '';
+                    });
+                    cardImage.style.visibility = '';
+                    finalCardImageResult.style.visibility = '';
+                    poolField.style.zIndex = '';
+                };
+                const layout = (delay = 0, moving = true) => {
+                    if (!cards.length) return;
+                    const bounds = poolField.getBoundingClientRect();
+                    fieldSize = `${bounds.width}:${bounds.height}`;
+                    // On narrow screens, and for the last few large cards, keep
+                    // survivors below the question panel instead of behind it.
+                    const panel = document.getElementById('game-container').getBoundingClientRect();
+                    const reservedTop = bounds.width < 640 || cards.length <= 24
+                        ? Math.max(0, Math.min(panel.bottom - bounds.top + 20, bounds.height * .65)) : 0;
+                    const availableHeight = Math.max(1, bounds.height - reservedTop);
+                    const gap = cards.length > 96 ? 4 : 8;
+                    let best = { width: 0 };
+                    for (let columns = 1; columns <= cards.length; columns++) {
+                        const rows = Math.ceil(cards.length / columns);
+                        const width = Math.min((bounds.width - (columns - 1) * gap) / columns,
+                            (availableHeight - (rows - 1) * gap) / rows * 488 / 680, 280);
+                        if (width > best.width) best = { width, columns, rows };
+                    }
+                    const height = best.width * 680 / 488;
+                    cards.forEach((card, index) => {
+                        const row = Math.floor(index / best.columns);
+                        const rowCount = Math.min(best.columns, cards.length - row * best.columns);
+                        const box = {
+                            left: (bounds.width - rowCount * best.width - (rowCount - 1) * gap) / 2 + (index % best.columns) * (best.width + gap),
+                            top: reservedTop + (availableHeight - best.rows * height - (best.rows - 1) * gap) / 2 + row * (height + gap),
+                            width: best.width, height,
+                        };
+                        const old = card.box;
+                        Object.entries(box).forEach(([key, value]) => card.element.style[key] = `${value}px`);
+                        card.box = box;
+                        if (moving && old) animate(card.element, [
+                            { transform: `translate(${old.left - box.left}px, ${old.top - box.top}px) scale(${old.width / box.width}, ${old.height / box.height})`, opacity: 1 },
+                            { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                        ], { duration: 900, delay });
+                        card.element.style.transformOrigin = 'top left';
+                    });
+                };
+                const update = (nextCount, reset = false) => {
+                    if (nextCount === count && !reset) {
+                        if (!revealed) layout(0, false);
+                        return;
+                    }
+                    cancel();
+                    revealed = false;
+                    poolField.classList.remove('hidden');
+                    const target = nextCount <= 96 ? nextCount : Math.min(480, Math.ceil(96 * (nextCount / 96) ** .25));
+                    if (reset) {
+                        cards.forEach(card => card.element.remove());
+                        cards = [];
+                    }
+                    const shrinking = target < cards.length;
+                    // Fisher–Yates selects a uniform random subset without changing
+                    // the spatial order of the surviving cards.
+                    const shuffled = [...cards];
+                    for (let i = shuffled.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                    }
+                    const removed = new Set(shuffled.slice(0, Math.max(0, cards.length - target)));
+                    exiting = cards.filter(card => removed.has(card));
+                    cards = cards.filter(card => !removed.has(card));
+                    exiting.forEach(card => {
+                        animate(card.element, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 });
+                        card.element.style.opacity = '0';
+                    });
+                    if (reduced()) {
+                        exiting.forEach(card => card.element.remove());
+                        exiting = [];
+                    } else later(() => { exiting.forEach(card => card.element.remove()); exiting = []; }, 520);
+                    while (cards.length < target) {
+                        const element = document.createElement('div');
+                        element.className = 'pool-card';
+                        poolField.appendChild(element);
+                        cards.push({ element });
+                        animate(element, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+                    }
+                    count = nextCount;
+                    poolScale.textContent = nextCount > 96
+                        ? `${target.toLocaleString()} shapes represent ${nextCount.toLocaleString()} cards` : '';
+                    poolScale.classList.toggle('hidden', nextCount <= 96);
+                    layout(shrinking && !reduced() ? 150 : 0, !reset);
+                };
+                const reveal = image => {
+                    if (cards.length !== 1 || revealed) return;
+                    revealed = true;
+                    if (reduced()) { poolField.classList.add('hidden'); return; }
+                    // Finish the elimination/reflow before carrying the survivor to
+                    // the real image's reserved space and turning it face up.
+                    image.style.visibility = 'hidden';
+                    later(() => {
+                        const card = cards[0];
+                        const field = poolField.getBoundingClientRect();
+                        const dest = image.getBoundingClientRect();
+                        const box = card.box;
+                        // Keep the flying card above the game panel during its flip.
+                        poolField.style.zIndex = '10';
+                        card.element.classList.add('revealing');
+                        const front = document.createElement('img');
+                        front.src = image.src;
+                        front.alt = '';
+                        front.className = 'pool-card-front';
+                        const turn = document.createElement('div');
+                        turn.className = 'pool-card-turn';
+                        const back = document.createElement('div');
+                        back.className = 'pool-card pool-card-back';
+                        turn.appendChild(back);
+                        turn.appendChild(front);
+                        card.element.appendChild(turn);
+                        animate(card.element, [
+                            { transform: 'translate(0,0) scale(1)' },
+                            { transform: `translate(${dest.left - field.left - box.left}px, ${dest.top - field.top - box.top}px) scale(${dest.width / box.width}, ${dest.height / box.height})`, offset: .45 },
+                            { transform: `translate(${dest.left - field.left - box.left}px, ${dest.top - field.top - box.top}px) scale(${dest.width / box.width}, ${dest.height / box.height})` },
+                        ], { duration: 1100 });
+                        animate(turn, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }],
+                            { duration: 600, delay: 500 });
+                        later(() => {
+                            image.style.visibility = '';
+                            poolField.classList.add('hidden');
+                            poolField.style.zIndex = '';
+                        }, 1100);
+                    }, 1050);
+                };
+                const hide = () => {
+                    cancel();
+                    poolField.classList.add('hidden');
+                    poolScale.classList.add('hidden');
+                    poolField.style.zIndex = '';
+                    count = 0;
+                };
+                if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
+                    const bounds = poolField.getBoundingClientRect();
+                    if (!poolField.classList.contains('hidden') && `${bounds.width}:${bounds.height}` !== fieldSize) {
+                        cancel();
+                        poolField.style.zIndex = '';
+                        if (revealed) poolField.classList.add('hidden');
+                        else layout(0, false);
+                    }
+                }).observe(poolField);
+                return { update, reveal, hide };
+            })();
+
             // V2 presentation is separate from the shared tree so V1 keeps its original copy.
             const v2QuestionCopy = {
                 'Does its rules text contain an activated ability with a colon?': {
@@ -589,27 +809,24 @@
             // Cancel interrupted motion so rapid answers, Back and Restart stay responsive.
             const motion = {
                 step: { duration: 220, frames: [
-                    { opacity: 0, transform: 'translateY(8px)' },
+                    { opacity: 0, transform: 'translateY(3px)' },
                     { opacity: 1, transform: 'translateY(0)' },
                 ] },
                 'new-game': { duration: 580, frames: [
-                    { opacity: 0, transform: 'translateY(32px) scale(.9)' },
-                    { opacity: 1, transform: 'translateY(-4px) scale(1.015)', offset: .7 },
+                    { opacity: 0, transform: 'translateY(8px)' },
                     { opacity: 1, transform: 'translateY(0) scale(1)' },
                 ] },
                 restart: { duration: 480, frames: [
-                    { opacity: .2, transform: 'translateX(-28px) rotate(-2deg) scale(.94)' },
-                    { opacity: 1, transform: 'translateX(4px) rotate(.5deg) scale(1.01)', offset: .75 },
-                    { opacity: 1, transform: 'translateX(0) rotate(0) scale(1)' },
+                    { opacity: .2, transform: 'translateY(5px)' },
+                    { opacity: 1, transform: 'translateY(0)' },
                 ] },
                 reveal: { duration: 650, frames: [
-                    { opacity: 0, transform: 'translateY(28px) scale(.88)' },
-                    { opacity: 1, transform: 'translateY(-5px) scale(1.025)', offset: .7 },
+                    { opacity: 0, transform: 'translateY(6px)' },
                     { opacity: 1, transform: 'translateY(0) scale(1)' },
                 ] },
                 card: { duration: 750, frames: [
-                    { opacity: 0, transform: 'perspective(900px) rotateY(-22deg) scale(.9)' },
-                    { opacity: 1, transform: 'perspective(900px) rotateY(0) scale(1)' },
+                    { opacity: 0, transform: 'translateY(4px)' },
+                    { opacity: 1, transform: 'translateY(0)' },
                 ] },
             };
             const activeAnimations = new Map();
@@ -619,7 +836,7 @@
                 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !element.animate) return;
                 const { frames, duration } = motion[kind];
                 const animation = element.animate(frames, {
-                    duration, easing: 'cubic-bezier(.22, 1, .36, 1)',
+                    duration, easing: 'cubic-bezier(.4, 0, .2, 1)',
                 });
                 activeAnimations.set(element, animation);
                 animation.onfinish = () => {
@@ -637,16 +854,21 @@
                 loadingScreen.classList.add('hidden');
                 screen.classList.remove('hidden');
                 gameIntro.classList.toggle('hidden', [gameScreen, guessScreen, resultScreen].includes(screen));
-                const showPool = activeVersion === 'v2' && currentNode
+                const showPool = currentNode
                     && [gameScreen, guessScreen, resultScreen].includes(screen);
-                poolCount.classList.toggle('hidden', !showPool);
+                poolCount.classList.toggle('hidden', !showPool || activeVersion !== 'v2');
                 if (showPool) {
                     const count = candidateCounts.get(currentNode);
                     poolCount.textContent = `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'} remaining`;
+                    if (screen !== resultScreen) poolVisual.update(currentNode.card_name ? 1 : count);
+                } else {
+                    poolVisual.hide();
                 }
+                if (screen === resultScreen) poolVisual.hide();
                 if (screen === guessScreen) {
                     animateState(screen, 'reveal');
-                    animateState(cardImage, 'card');
+                    if (currentNode.card_name) poolVisual.reveal(cardImage);
+                    else animateState(cardImage, 'card');
                 } else if (screen !== gameScreen) {
                     animateState(screen);
                 }
@@ -744,10 +966,10 @@
             const startGame = (animationKind = 'new-game') => {
                 cancelFlavor();
                 activeVersion = gameVersion.value;
+                poolVisual.hide();
                 currentNode = decisionTree; // Start at the root of the tree
                 history = []; // Clear history for a new game
                 backButton.disabled = true; // Disable back button at start
-                showScreen(gameScreen);
                 askQuestion();
                 if (!gameScreen.classList.contains('hidden')) {
                     activeAnimations.get(questionArea)?.cancel();
@@ -786,6 +1008,7 @@
                 // The shared pool counter is updated when a screen is displayed.
                 possibilitiesText.textContent = ''; 
                 backButton.disabled = history.length === 0;
+                showScreen(gameScreen);
                 animateState(questionArea);
             };
 
@@ -806,7 +1029,6 @@
                     currentNode = currentNode.no;
                 }
                 
-                showScreen(gameScreen);
                 const beat = activeVersion === 'v2' && currentNode?.flavor;
                 if (!beat?.text) {
                     askQuestion();
@@ -819,6 +1041,7 @@
                 namePhaseNotice.classList.add('hidden');
                 setSymbolText(flavorText, beat.text);
                 flavorTransition.classList.remove('hidden');
+                showScreen(gameScreen);
                 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 flavorTimer = setTimeout(() => {
                     flavorTransition.classList.add('leaving');
@@ -836,6 +1059,7 @@
                 finalCardNameResult.textContent = chosenCardName;
                 finalCardNameResult.classList.remove('hidden');
 
+                poolVisual.update(1);
                 const cardDataForImage = cardMap[chosenCardName];
                 if (cardDataForImage) {
                     const imageUrl = cardDataForImage.image_uris?.normal || (cardDataForImage.card_faces && cardDataForImage.card_faces[0]?.image_uris?.normal) || '';
@@ -845,6 +1069,7 @@
                     finalCardImageResult.src = 'https://placehold.co/488x680/1f2937/d1d5db?text=Image+Not+Available';
                     finalCardImageResult.classList.remove('hidden');
                 }
+                poolVisual.reveal(finalCardImageResult);
             };
 
             const makeGuess = () => {
@@ -926,7 +1151,6 @@
                 cancelFlavor();
                 if (history.length > 0) {
                     currentNode = history.pop();
-                    showScreen(gameScreen);
                     askQuestion(); // Re-render the previous question
                 }
                 backButton.disabled = history.length === 0; // Disable if no history left

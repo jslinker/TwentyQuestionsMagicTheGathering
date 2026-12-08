@@ -31,7 +31,9 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
             get textContent() { return this.children.map(child => child.textContent).join(''); },
             set textContent(value) { this.children = value ? [{ textContent: value }] : []; },
             set innerHTML(value) { this.children = []; },
-            appendChild(child) { this.children.push(child); },
+            appendChild(child) { this.children.push(child); child.parent = this; },
+            remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); },
+            getBoundingClientRect() { return { left: 20, top: 80, bottom: 360, width: 900, height: 700 }; },
             addEventListener(name, callback) { listeners[name] = callback; },
             animate(frames, options) {
                 const animation = { element: this, frames, options, cancelled: false,
@@ -449,7 +451,8 @@ test('larger game and guess animations stay interruptible through restart and re
     game.click('yes-button');
     game.click('yes-button');
     const reveal = latest('guess-screen');
-    const card = latest('card-image');
+    const fieldCards = game.elements['card-pool-field'].children;
+    const card = game.animations.filter(animation => fieldCards.includes(animation.element)).at(-1);
     assert.ok(reveal.options.duration > question.options.duration);
     game.click('guess-back-button');
     assert.ok(reveal.cancelled);
@@ -539,4 +542,85 @@ test('all mana examples in explanations render as symbols', async () => {
         assert.doesNotMatch(game.text('question-subtitle'), /[{}]/);
         assert.deepEqual(game.elements['question-subtitle'].children.filter(child => child.tagName === 'img').map(image => image.src), filenames.map(name => `assets/mana/${name}.svg`));
     }
+});
+
+test('pool field fades an exact subset, keeps survivors, and grows them into the gaps', async () => {
+    const game = await loadGame();
+    game.click('start-button');
+    const field = game.elements['card-pool-field'];
+    const original = [...field.children];
+    assert.equal(original.length, 4);
+    game.flushTimers();
+    const originalWidth = parseFloat(original[0].style.width);
+    game.click('yes-button');
+    const eliminated = original.filter(card => card.style.opacity === '0');
+    assert.equal(eliminated.length, 2);
+    for (const card of eliminated) {
+        assert.ok(game.animations.some(animation => animation.element === card
+            && animation.frames.at(-1).opacity === 0));
+    }
+    game.flushTimers();
+    assert.equal(field.children.length, 2);
+    assert.ok(field.children.every(card => original.includes(card) && !eliminated.includes(card)));
+    assert.ok(parseFloat(field.children[0].style.width) > originalWidth);
+    game.click('back-button');
+    game.flushTimers();
+    assert.equal(field.children.length, 4);
+});
+
+test('large pools stay bounded and converge to exact card counts before the final guess', async () => {
+    const names = count => Array.from({ length: count }, (_, i) => `Card ${i}`);
+    const game = await loadGame({ question: 'Narrow pool?',
+        yes: { remainingPossibleCardNames: names(96) },
+        no: { remainingPossibleCardNames: names(39904) },
+    });
+    game.click('start-button');
+    const field = game.elements['card-pool-field'];
+    assert.ok(field.children.length > 96 && field.children.length <= 480);
+    assert.match(game.text('pool-scale'), /shapes represent 40,000 cards/);
+    game.click('yes-button');
+    game.flushTimers();
+    assert.equal(field.children.length, 96);
+    assert.ok(!game.visible('pool-scale'));
+    game.click('guess-back-button');
+    game.flushTimers();
+    assert.ok(field.children.length > 96 && field.children.length <= 480);
+});
+
+test('the final survivor flips to the card image, and back cancels a pending flip', async () => {
+    const game = await loadGame();
+    game.click('start-button');
+    game.click('yes-button');
+    game.click('yes-button');
+    const image = game.elements['card-image'];
+    assert.equal(image.style.visibility, 'hidden');
+    game.click('guess-back-button');
+    game.flushTimers();
+    assert.equal(image.style.visibility, '');
+    assert.ok(game.visible('card-pool-field'));
+    assert.equal(game.elements['card-pool-field'].children.length, 2);
+    game.click('yes-button');
+    game.flushTimers();
+    assert.equal(image.style.visibility, '');
+    assert.ok(!game.visible('card-pool-field'));
+    const flip = game.animations.find(animation => animation.frames.at(-1).transform === 'rotateY(180deg)');
+    assert.ok(flip);
+    assert.equal(flip.element.children[1].src, image.src);
+    game.click('correct-button');
+    game.click('play-again-button');
+    game.flushTimers();
+    assert.equal(game.elements['card-pool-field'].children.length, 4);
+    assert.ok(game.visible('card-pool-field'));
+});
+
+test('reduced motion updates the exact pool immediately and reveals without a flip', async () => {
+    const game = await loadGame(tree, 'v2', true);
+    game.click('start-button');
+    game.click('yes-button');
+    assert.equal(game.elements['card-pool-field'].children.length, 2);
+    game.click('yes-button');
+    assert.equal(game.elements['card-pool-field'].children.length, 1);
+    assert.ok(!game.visible('card-pool-field'));
+    assert.notEqual(game.elements['card-image'].style.visibility, 'hidden');
+    assert.equal(game.animations.length, 0);
 });
