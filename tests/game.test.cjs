@@ -12,7 +12,7 @@ const tree = {
 };
 
 // Run the actual page script with a minimal DOM and deterministic game data.
-async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
+async function loadGame(data = tree, version = 'v2', reducedMotion = false, mobileWidth = null) {
     const requestedAssets = [];
     const animations = [];
     const timers = new Map();
@@ -57,6 +57,9 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
     }
     assert.equal(html.match(/<option value="([^"]+)" selected>/)[1], 'v2');
     elements['game-version'].value = version;
+    if (mobileWidth) elements['card-pool-field'].getBoundingClientRect = () => ({
+        left: 16, top: 460, bottom: 600, width: mobileWidth - 32, height: 140,
+    });
     vm.runInNewContext(script, {
         document: {
             body: element(),
@@ -70,7 +73,8 @@ async function loadGame(data = tree, version = 'v2', reducedMotion = false) {
             return { ok: true, json: async () => url.startsWith('decision-tree') ? data : [] };
         },
         console: { log() {}, error: console.error },
-        window: { matchMedia: () => ({ matches: reducedMotion }) },
+        window: { matchMedia: query => ({ matches: query === '(prefers-reduced-motion: reduce)'
+            ? reducedMotion : mobileWidth !== null && mobileWidth <= 620 }) },
         setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
         clearTimeout: id => timers.delete(id),
     });
@@ -616,6 +620,51 @@ test('large pools stay bounded and converge to exact card counts before the fina
     game.click('guess-back-button');
     game.flushTimers();
     assert.ok(field.children.length > 96 && field.children.length <= 480);
+});
+
+test('mobile pools fit below the panel and converge to an exact small pool through backtracking', async () => {
+    for (const width of [320, 390, 620]) {
+        const names = count => Array.from({ length: count }, (_, i) => `Card ${i}`);
+        const game = await loadGame({ question: 'Narrow pool?',
+            yes: { remainingPossibleCardNames: names(24) },
+            no: { remainingPossibleCardNames: names(39976) },
+        }, 'v2', false, width);
+        game.click('start-button');
+        const field = game.elements['card-pool-field'];
+        assert.ok(field.children.length <= 48);
+        const checkBounds = () => {
+            for (const card of field.children) {
+                const { left, top, width: cardWidth, height } = card.style;
+                assert.ok(parseFloat(cardWidth) >= 16, 'Card outlines should remain readable');
+                assert.ok(parseFloat(left) >= 0 && parseFloat(top) >= 0);
+                assert.ok(parseFloat(left) + parseFloat(cardWidth) <= width - 32 + .01);
+                assert.ok(parseFloat(top) + parseFloat(height) <= 140.01);
+            }
+        };
+        checkBounds();
+        game.click('yes-button');
+        game.flushTimers();
+        assert.equal(field.children.length, 24);
+        checkBounds();
+        game.click('guess-back-button');
+        game.flushTimers();
+        assert.ok(field.children.length > 24 && field.children.length <= 48);
+        checkBounds();
+    }
+});
+
+test('mobile reveals the final image immediately and restores the pool when going back', async () => {
+    const game = await loadGame(tree, 'v2', false, 390);
+    game.click('start-button');
+    game.click('yes-button');
+    game.click('yes-button');
+    assert.ok(!game.visible('card-pool-field'));
+    assert.notEqual(game.elements['card-image'].style.visibility, 'hidden');
+    assert.ok(game.animations.some(animation => animation.element === game.elements['card-image']));
+    game.click('guess-back-button');
+    game.flushTimers();
+    assert.ok(game.visible('card-pool-field'));
+    assert.equal(game.elements['card-pool-field'].children.length, 2);
 });
 
 test('the final survivor flips to the card image, and back cancels a pending flip', async () => {

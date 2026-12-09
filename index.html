@@ -103,7 +103,16 @@
             transform: rotateY(180deg);
         }
         @media (max-width: 620px) {
-            #card-pool-field { inset: 76px 8px 140px; }
+            #card-pool-field {
+                position: relative;
+                inset: auto;
+                z-index: 0;
+                flex: none;
+                width: 100%;
+                max-width: 480px;
+                height: clamp(140px, 22svh, 190px);
+                margin-top: 24px;
+            }
             .card-container { padding: 24px; }
         }
         .magic-card-bg {
@@ -191,6 +200,9 @@
             width: 100%;
             padding: 32px 0;
         }
+        @media (max-width: 620px) {
+            .game-main { flex-direction: column; align-items: center; justify-content: flex-start; }
+        }
         .site-footer {
             width: 100%;
             max-width: 640px;
@@ -266,8 +278,6 @@
     </style>
 </head>
 <body class="magic-card-bg flex flex-col min-h-screen p-4">
-
-    <div id="card-pool-field" class="hidden" aria-hidden="true"></div>
 
     <header class="site-header">
         <a class="studio-link" href="https://slinkeranimation.com" aria-label="Slinker Animation Studios home">
@@ -431,6 +441,7 @@
 
     </div>
 
+    <div id="card-pool-field" class="hidden" aria-hidden="true"></div>
     </main>
 
     <footer class="site-footer">
@@ -650,6 +661,8 @@
                 let revealed = false;
                 let fieldSize = '';
                 const reduced = isMotionReduced;
+                const compactScreen = window.matchMedia('(max-width: 620px)');
+                const compact = () => compactScreen.matches;
                 const later = (fn, delay) => timers.push(setTimeout(fn, delay));
                 const animate = (element, frames, options) => {
                     if (!reduced() && element.animate) {
@@ -675,18 +688,18 @@
                     if (!cards.length) return;
                     const bounds = poolField.getBoundingClientRect();
                     fieldSize = `${bounds.width}:${bounds.height}`;
-                    // On narrow screens, and for the last few large cards, keep
-                    // survivors below the question panel instead of behind it.
+                    // Mobile has its own area in the document flow. Desktop's
+                    // last few large cards stay below the question panel.
                     const panel = document.getElementById('game-container').getBoundingClientRect();
-                    const reservedTop = bounds.width < 640 || cards.length <= 24
+                    const reservedTop = !compact() && (bounds.width < 640 || cards.length <= 24)
                         ? Math.max(0, Math.min(panel.bottom - bounds.top + 20, bounds.height * .65)) : 0;
                     const availableHeight = Math.max(1, bounds.height - reservedTop);
-                    const gap = cards.length > 96 ? 4 : 8;
+                    const gap = compact() || cards.length > 96 ? 4 : 8;
                     let best = { width: 0 };
                     for (let columns = 1; columns <= cards.length; columns++) {
                         const rows = Math.ceil(cards.length / columns);
                         const width = Math.min((bounds.width - (columns - 1) * gap) / columns,
-                            (availableHeight - (rows - 1) * gap) / rows * 488 / 680, 280);
+                            (availableHeight - (rows - 1) * gap) / rows * 488 / 680, compact() ? 68 : 280);
                         if (width > best.width) best = { width, columns, rows };
                     }
                     const height = best.width * 680 / 488;
@@ -704,7 +717,7 @@
                         if (moving && old) animate(card.element, [
                             { transform: `translate(${old.left - box.left}px, ${old.top - box.top}px) scale(${old.width / box.width}, ${old.height / box.height})`, opacity: 1 },
                             { transform: 'translate(0,0) scale(1)', opacity: 1 },
-                        ], { duration: 900, delay });
+                        ], { duration: compact() ? 450 : 900, delay });
                         card.element.style.transformOrigin = 'top left';
                     });
                 };
@@ -717,7 +730,11 @@
                     cancel();
                     revealed = false;
                     poolField.classList.remove('hidden');
-                    const target = nextCount <= 96 ? nextCount : Math.min(480, Math.ceil(96 * (nextCount / 96) ** .25));
+                    // Keep mobile silhouettes readable; the counter still gives
+                    // the exact pool size, and small pools show every card.
+                    const target = compact()
+                        ? nextCount <= 24 ? nextCount : Math.min(48, Math.ceil(24 * (nextCount / 24) ** .1))
+                        : nextCount <= 96 ? nextCount : Math.min(480, Math.ceil(96 * (nextCount / 96) ** .25));
                     if (reset) {
                         cards.forEach(card => card.element.remove());
                         cards = [];
@@ -755,6 +772,11 @@
                     if (cards.length !== 1 || revealed) return;
                     revealed = true;
                     if (reduced()) { poolField.classList.add('hidden'); return; }
+                    if (compact()) {
+                        poolField.classList.add('hidden');
+                        animate(image, [{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
+                        return;
+                    }
                     // Finish the elimination/reflow before carrying the survivor to
                     // the real image's reserved space and turning it face up.
                     image.style.visibility = 'hidden';
@@ -803,7 +825,7 @@
                         cancel();
                         poolField.style.zIndex = '';
                         if (revealed) poolField.classList.add('hidden');
-                        else layout(0, false);
+                        else update(count, true);
                     }
                 }).observe(poolField);
                 const settle = () => {
